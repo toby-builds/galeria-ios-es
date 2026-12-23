@@ -351,6 +351,7 @@ fun AlbumsScreen(
                     })
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = when (pickedOther.size) {
                     0 -> "Ocultar álbumes"
@@ -358,7 +359,9 @@ fun AlbumsScreen(
                     else -> "Ocultar ${pickedOther.size} álbumes"
                 },
                 color = if (pickedOther.isEmpty()) palette.tertiaryText else palette.accent,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
+                maxLines = 1,
+                softWrap = false,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
@@ -380,13 +383,16 @@ fun AlbumsScreen(
                     else -> "Borrar ${picked.size} álbumes"
                 },
                 color = if (picked.isEmpty()) palette.tertiaryText else Color(0xFFFF3B30),
-                fontSize = 15.sp,
+                fontSize = 14.sp,
+                maxLines = 1,
+                softWrap = false,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
                     .combinedClickable(enabled = picked.isNotEmpty()) { confirmBulk = true }
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
             )
+            }
         }
     }
 
