@@ -344,6 +344,44 @@ fun GalleryBottomBar(
     }
 }
 
+/**
+ * Grafito editorial: the dock stops shouting. Every button is a neutral dark
+ * surface and the icon carries the hierarchy; the only warm note is Favoritos.
+ * The pill sits a step above pure black so its edge stays readable.
+ */
+private data class DockColors(
+    val pill: Color,
+    val tile: Color,
+    val tileFavorite: Color,
+    val menu: Color,
+    val icon: Color,
+    val highlight: Color
+)
+
+@Composable
+private fun dockColors(): DockColors {
+    val dark = GalleryTheme.palette.isDark
+    return if (dark) {
+        DockColors(
+            pill = Color(0xFF161618),
+            tile = Color(0xFF232327),
+            tileFavorite = Color(0xFF2E2A2B),
+            menu = Color(0xFF1E1E22),
+            icon = Color(0xFFFFFFFF),
+            highlight = Color(0x1FFFFFFF)
+        )
+    } else {
+        DockColors(
+            pill = Color(0xFFFFFFFF),
+            tile = Color(0xFFE9EAED),
+            tileFavorite = Color(0xFFEDE6E3),
+            menu = Color(0xFFE3E5E9),
+            icon = Color(0xFF23262B),
+            highlight = Color(0x14000000)
+        )
+    }
+}
+
 /** The glass pill itself, reusable so the Customize screen can preview it live. */
 @Composable
 fun DockPill(
@@ -353,7 +391,7 @@ fun DockPill(
     modifier: Modifier = Modifier,
     onMenu: (() -> Unit)? = null
 ) {
-    val glass = GalleryTheme.glass
+    val dock = dockColors()
     val tabs = GalleryTab.entries
     val selectedIndex = tabs.indexOf(current)
     val slotCount = tabs.size + if (onMenu != null) 1 else 0
@@ -378,7 +416,7 @@ fun DockPill(
                 spotColor = Color.Black.copy(alpha = 0.4f)
             )
             .clip(RoundedCornerShape(pillRadius))
-            .background(glass.fillTop)
+            .background(dock.pill)
     ) {
         // the highlight glides between tiles on a fluid spring
         val glide by animateDpAsState(
@@ -391,7 +429,7 @@ fun DockPill(
                 .offset(x = glide, y = inset)
                 .size(tile)
                 .clip(RoundedCornerShape(tileRadius))
-                .background(Color.White.copy(alpha = 0.16f))
+                .background(dock.highlight)
         )
         Row(
             modifier = Modifier
@@ -430,7 +468,8 @@ private fun DockMenuTile(
     iconSize: Dp,
     onClick: () -> Unit
 ) {
-    val color = Color(0xFF6E7684)
+    val dock = dockColors()
+    val color = dock.menu
     Box(
         modifier = Modifier
             .size(size)
@@ -449,18 +488,21 @@ private fun DockMenuTile(
         Icon(
             imageVector = GalleryIcons.More,
             contentDescription = "Más",
-            tint = Color.White,
+            tint = dock.icon,
             modifier = Modifier.size(iconSize)
         )
     }
 }
 
-/** One flat colour per section. */
-private fun dockColor(tab: GalleryTab): Color = when (tab) {
-    GalleryTab.Library -> Color(0xFF2F7BFF)
-    GalleryTab.Albums -> Color(0xFF8C5CF6)
-    GalleryTab.Favorites -> Color(0xFFFF3B63)
-    GalleryTab.Search -> Color(0xFF6E7684)
+/**
+ * One neutral surface per section. Every tab shares the same dark fill; only
+ * Favoritos keeps a whisper of warmth, and the active tab is told apart by the
+ * highlight behind it, not by its own colour.
+ */
+@Composable
+private fun dockColor(tab: GalleryTab): Color {
+    val dock = dockColors()
+    return if (tab == GalleryTab.Favorites) dock.tileFavorite else dock.tile
 }
 
 @Composable
@@ -506,7 +548,7 @@ private fun DockTile(
         Icon(
             imageVector = tab.icon,
             contentDescription = tab.label,
-            tint = Color.White,
+            tint = dockColors().icon,
             modifier = Modifier.size(iconSize)
         )
     }
