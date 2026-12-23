@@ -394,7 +394,10 @@ echo "item_personalizar=$PER"
 case "$PER" in [0-9]*" "[0-9]*) adb shell input tap $PER;; esac
 sleep 3
 adb exec-out screencap -p > screenshots/30b-personalizar-arriba.png
-for i in 1 2 3 4 5 6 7 8; do adb shell input swipe $CX $YBOT $CX $YTOP 300; sleep 1; done
+for i in 1 2 3 4 5 6; do
+  adb shell input swipe $CX $YBOT $CX $YTOP 300; sleep 1
+  adb exec-out screencap -p > screenshots/30c-personalizar-paso$i.png
+done
 sleep 2
 adb exec-out screencap -p > screenshots/30-albumes-ocultos-ajustes.png
 
