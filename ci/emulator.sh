@@ -8,12 +8,19 @@ mkdir -p screenshots
 # library: the runner has no ffmpeg.
 mkdir -p /tmp/photos
 python3 ci/make_images.py /tmp/photos
+
+adb shell mkdir -p /sdcard/Pictures || true
+adb shell mkdir -p /sdcard/DCIM || true
 for f in /tmp/photos/*.png; do
-  adb push "$f" /sdcard/Pictures/"$(basename "$f")"
+  adb push "$f" /sdcard/Pictures/ || adb push "$f" /sdcard/DCIM/ || true
 done
-adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures || true
+for f in /tmp/photos/*.png; do
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Pictures/$(basename "$f")" >/dev/null || true
+done
 adb shell cmd media_scanner scan /sdcard/Pictures || true
+adb shell cmd media_scanner scan /sdcard/DCIM || true
 sleep 3
+adb shell ls /sdcard/Pictures /sdcard/DCIM || true
 
 adb install -r "$APK"
 adb shell pm grant com.hubclub.iosgallery android.permission.READ_MEDIA_IMAGES || true
