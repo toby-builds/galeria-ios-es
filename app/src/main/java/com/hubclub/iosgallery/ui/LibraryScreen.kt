@@ -62,6 +62,7 @@ fun LibraryScreen(
     loading: Boolean,
     albums: List<ManagedAlbum>,
     bottomBarHeight: Dp,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     menuTick: Int,
     vm: GalleryViewModel,
     onOpenViewer: (List<MediaItem>, Int) -> Unit,
@@ -84,16 +85,6 @@ fun LibraryScreen(
     var showAbout by remember { mutableStateOf(false) }
     // Years / Months / All, like the iOS Photos library switch
     var mode by rememberSaveable { mutableStateOf(2) }
-    // The position lives in the view model, so opening the viewer (or anything that
-    // rebuilds this screen) can never send the grid back to the top.
-    val gridState = rememberLazyGridState(vm.gridIndex, vm.gridOffset)
-    LaunchedEffect(gridState) {
-        snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
-            .collect { (index, offset) ->
-                vm.gridIndex = index
-                vm.gridOffset = offset
-            }
-    }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var newestFirst by rememberSaveable { mutableStateOf(true) }
 

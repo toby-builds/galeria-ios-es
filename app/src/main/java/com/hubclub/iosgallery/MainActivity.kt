@@ -160,6 +160,9 @@ private val BottomBarHeight = 108.dp
 @Composable
 fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
     val context = LocalContext.current
+    // ChatGPT: el estado de la rejilla vive fuera de los AnimatedContent, asi no
+    // desaparece al abrir el visor ni al cambiar de pestana.
+    val libraryGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val activity = context as? Activity
     val palette = GalleryTheme.palette
 
@@ -438,6 +441,7 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                                 loading = loading,
                                 albums = meta.albums,
                                 bottomBarHeight = BottomBarHeight,
+                                gridState = libraryGridState,
                                 menuTick = menuTick,
                                 vm = vm,
                                 onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },

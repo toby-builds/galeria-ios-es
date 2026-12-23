@@ -12,7 +12,7 @@ android {
         applicationId = "com.hubclub.iosgallery"
         minSdk = 24
         targetSdk = 35
-        versionCode = 11
+        versionCode = 12
         versionName = "1.10-es"
         resourceConfigurations += listOf("es")
     }

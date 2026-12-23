@@ -660,7 +660,7 @@ fun MediaGrid(
             }
             items(
                 count = group.items.size,
-                key = { index -> "${group.label}-${group.items[index].id}-$index" }
+                key = { index -> "media-${group.items[index].id}" }
             ) { index ->
                 val item = group.items[index]
                 MediaThumbnail(
