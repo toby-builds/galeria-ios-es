@@ -253,7 +253,9 @@ fun ViewerScreen(
                 // pasada final: si un boton o el video ya se comieron el toque, no cuenta.
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+                    android.util.Log.i("GALLERY_TAP", "down")
                     val up = waitForUpOrCancellation(PointerEventPass.Final)
+                    android.util.Log.i("GALLERY_TAP", "up=" + (up != null))
                     if (up != null) chromeVisible = !chromeVisible
                 }
             }
