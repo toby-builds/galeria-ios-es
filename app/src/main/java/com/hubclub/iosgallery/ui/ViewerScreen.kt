@@ -21,7 +21,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +67,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -244,6 +248,15 @@ fun ViewerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
+            .pointerInput(Unit) {
+                // Un toque en cualquier parte del visor devuelve la barra. Se mira en la
+                // pasada final: si un boton o el video ya se comieron el toque, no cuenta.
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+                    val up = waitForUpOrCancellation(PointerEventPass.Final)
+                    if (up != null) chromeVisible = !chromeVisible
+                }
+            }
     ) {
         HorizontalPager(
             state = pagerState,
@@ -265,8 +278,7 @@ fun ViewerScreen(
                 } else {
                     ZoomableImage(
                         item = item,
-                        onZoomChanged = { zoomed = it },
-                        onTap = { chromeVisible = !chromeVisible }
+                        onZoomChanged = { zoomed = it }
                     )
                 }
             }
@@ -437,8 +449,7 @@ private fun ViewerAction(
 @Composable
 private fun ZoomableImage(
     item: MediaItem,
-    onZoomChanged: (Boolean) -> Unit,
-    onTap: () -> Unit
+    onZoomChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     var scale by remember(item.id) { mutableStateOf(1f) }
@@ -460,9 +471,6 @@ private fun ZoomableImage(
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { container = it }
-            .pointerInput(item.id) {
-                detectTapGestures(onTap = { onTap() })
-            }
             .pointerInput(item.id) {
                 detectTransformGestures { _, pan, zoom, _ ->
                     val newScale = (scale * zoom).coerceIn(1f, 6f)

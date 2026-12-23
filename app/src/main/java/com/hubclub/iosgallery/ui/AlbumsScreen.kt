@@ -55,6 +55,7 @@ import com.hubclub.iosgallery.model.MediaItem
 import com.hubclub.iosgallery.ui.theme.GalleryTheme
 import com.hubclub.iosgallery.util.formatCount
 import com.hubclub.iosgallery.util.groupByDate
+import com.hubclub.iosgallery.util.groupByDate
 
 @Composable
 fun AlbumsScreen(
@@ -67,10 +68,15 @@ fun AlbumsScreen(
     vm: GalleryViewModel,
     onOpenDeviceAlbum: (DeviceAlbum) -> Unit,
     onOpenManagedAlbum: (ManagedAlbum) -> Unit,
+    onOpenDayAlbum: (String) -> Unit,
     onOpenTrash: () -> Unit,
     onMessage: (String) -> Unit
 ) {
     val palette = GalleryTheme.palette
+    // Álbumes automáticos: un grupo por día, solo con los días que tienen varias fotos.
+    val dayGroups = remember(items) {
+        groupByDate(items).filter { it.items.size >= 3 }.take(12)
+    }
 
     var showNewAlbum by remember { mutableStateOf(false) }
     var menuAlbum by remember { mutableStateOf<ManagedAlbum?>(null) }
@@ -114,6 +120,37 @@ fun AlbumsScreen(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 RecentlyDeletedRow(count = trashCount, onClick = onOpenTrash)
+            }
+
+            // Álbumes automáticos: un álbum por día, armado solo con la fecha de cada foto.
+            if (dayGroups.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column {
+                        Text(
+                            text = "Automáticos",
+                            color = palette.primaryText,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                        Text(
+                            text = "Se arman solos con la fecha de tus fotos",
+                            color = palette.secondaryText,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+                items(count = dayGroups.size, key = { "day-${dayGroups[it].label}" }) { index ->
+                    val group = dayGroups[index]
+                    AlbumCard(
+                        name = group.label,
+                        count = group.items.size,
+                        cover = group.items.firstOrNull(),
+                        onClick = { onOpenDayAlbum(group.label) },
+                        onLongClick = { onOpenDayAlbum(group.label) }
+                    )
+                }
             }
 
             if (managedAlbums.isNotEmpty()) {

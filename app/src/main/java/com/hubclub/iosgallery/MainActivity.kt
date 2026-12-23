@@ -101,6 +101,7 @@ import com.hubclub.iosgallery.ui.glassClickable
 import com.hubclub.iosgallery.ui.rememberPrivateFlow
 import com.hubclub.iosgallery.ui.theme.GalleryTheme
 import com.hubclub.iosgallery.ui.theme.IOSGalleryTheme
+import com.hubclub.iosgallery.util.groupByDate
 import com.hubclub.iosgallery.util.hasMediaPermission
 import com.hubclub.iosgallery.util.openAppSettings
 import com.hubclub.iosgallery.util.requiredMediaPermissions
@@ -155,6 +156,7 @@ private sealed interface Screen {
     data object Private : Screen
     data object Customize : Screen
     data object Blurry : Screen
+    data class DayAlbum(val label: String) : Screen
     data class DeviceAlbumDetail(val bucketId: Long) : Screen
     data class ManagedAlbumDetail(val albumId: String) : Screen
 }
@@ -484,6 +486,7 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                                 onOpenManagedAlbum = { album ->
                                     screen = Screen.ManagedAlbumDetail(album.id)
                                 },
+                                onOpenDayAlbum = { label -> screen = Screen.DayAlbum(label) },
                                 onOpenTrash = { screen = Screen.Trash },
                                 onMessage = message
                             )
@@ -521,6 +524,27 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                         onReset = { vm.resetSettings() },
                         onBack = { screen = Screen.Tabs }
                     )
+
+                    is Screen.DayAlbum -> {
+                        val group = groupByDate(items).firstOrNull { it.label == current.label }
+                        if (group == null) {
+                            MissingAlbum(onBack = { screen = Screen.Tabs })
+                        } else {
+                            AlbumDetailScreen(
+                                title = group.label,
+                                items = group.items,
+                                allItems = items,
+                                favorites = meta.favorites,
+                                managedAlbum = null,
+                                bottomBarHeight = BottomBarHeight,
+                                vm = vm,
+                                onBack = { screen = Screen.Tabs },
+                                onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },
+                                onMessage = message,
+                                onMoveToPrivate = privateFlow
+                            )
+                        }
+                    }
 
                     Screen.Blurry -> BlurryScreen(
                         items = items,
