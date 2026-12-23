@@ -74,6 +74,7 @@ import com.hubclub.iosgallery.ui.theme.GalleryTheme
 import com.hubclub.iosgallery.util.DateGroup
 import com.hubclub.iosgallery.util.formatDuration
 import com.hubclub.iosgallery.util.formatNumber
+import kotlinx.coroutines.launch
 
 /** Segmented glass capsule, like the iOS Photos Years / Months / All switch. */
 @Composable
