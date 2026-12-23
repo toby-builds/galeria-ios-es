@@ -79,6 +79,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hubclub.iosgallery.ui.AlbumDetailScreen
 import com.hubclub.iosgallery.ui.AlbumsScreen
 import com.hubclub.iosgallery.ui.BlurryScreen
+import com.hubclub.iosgallery.ui.DuplicatesScreen
 import com.hubclub.iosgallery.ui.CustomizeScreen
 import com.hubclub.iosgallery.ui.EmptyState
 import com.hubclub.iosgallery.ui.FavoritesScreen
@@ -156,6 +157,7 @@ private sealed interface Screen {
     data object Private : Screen
     data object Customize : Screen
     data object Blurry : Screen
+    data object Duplicates : Screen
     data class DayAlbum(val label: String) : Screen
     data class DeviceAlbumDetail(val bucketId: Long) : Screen
     data class ManagedAlbumDetail(val albumId: String) : Screen
@@ -546,6 +548,12 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                         }
                     }
 
+                    Screen.Duplicates -> DuplicatesScreen(
+                        items = items,
+                        onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },
+                        onBack = { screen = Screen.Tabs }
+                    )
+
                     Screen.Blurry -> BlurryScreen(
                         items = items,
                         onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },
@@ -648,6 +656,9 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                     ) { newestFirst = !newestFirst },
                     SheetAction("Fotos borrosas", GalleryIcons.Search) {
                         screen = Screen.Blurry
+                    },
+                    SheetAction("Fotos repetidas", GalleryIcons.Copy) {
+                        screen = Screen.Duplicates
                     },
                     SheetAction("Carpeta privada", GalleryIcons.Shield) { openPrivate() },
                     SheetAction("Personalizar apariencia", GalleryIcons.Grid) {

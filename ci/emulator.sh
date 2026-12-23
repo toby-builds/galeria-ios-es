@@ -103,6 +103,38 @@ adb exec-out screencap -p > screenshots/03b-borrosas.png
 adb shell input keyevent 4
 sleep 2
 
+# --- 1c) álbumes automáticos por fecha ----------------------------------------
+ALBTAB=$(python3 ci/tap_text.py "albumes" || true); ALBTAB=$(echo "$ALBTAB" | head -1)
+echo "tab_albumes=$ALBTAB"
+case "$ALBTAB" in
+  [0-9]*" "[0-9]*) adb shell input tap $ALBTAB;;
+esac
+sleep 4
+adb exec-out screencap -p > screenshots/03c-albumes.png
+
+# --- 1d) fotos repetidas ------------------------------------------------------
+FOTTAB=$(python3 ci/tap_text.py "biblioteca" || true); FOTTAB=$(echo "$FOTTAB" | head -1)
+echo "tab_fotos=$FOTTAB"
+case "$FOTTAB" in
+  [0-9]*" "[0-9]*) adb shell input tap $FOTTAB;;
+esac
+sleep 3
+MASR=$(python3 ci/tap_text.py "mas" || true); MASR=$(echo "$MASR" | head -1)
+case "$MASR" in
+  [0-9]*" "[0-9]*) adb shell input tap $MASR;;
+  *) adb shell input tap $((W*93/100)) $((H-55));;
+esac
+sleep 3
+REP=$(python3 ci/tap_text.py "fotos repetidas" || true); REP=$(echo "$REP" | head -1)
+echo "item_repetidas=$REP"
+case "$REP" in
+  [0-9]*" "[0-9]*) adb shell input tap $REP;;
+esac
+sleep 25
+adb exec-out screencap -p > screenshots/03d-repetidas.png
+adb shell input keyevent 4
+sleep 2
+
 # --- 2) selection, "A privada" y la carpeta privada ---------------------------
 adb shell input swipe $((W/5)) $((H*3/10)) $((W/5)) $((H*3/10)) 900
 sleep 2
