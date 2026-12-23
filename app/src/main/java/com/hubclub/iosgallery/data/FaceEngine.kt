@@ -148,6 +148,8 @@ class FaceEngine(context: Context) {
                     decodeYunet(output, scale, padX, padY)
                 }
             }
+        } finally {
+            if (!original.isRecycled) original.recycle()
         }
     }
 
@@ -212,9 +214,17 @@ class FaceEngine(context: Context) {
         return nonMaximumSuppression(candidates, NMS_THRESHOLD)
     }
 
+    /** Saca el valor de una salida por su nombre, sin depender de si hay Optional. */
+    private fun valueOf(output: OrtSession.Result, name: String): Any? {
+        for (entry in output) {
+            if (entry.key == name) return entry.value.value
+        }
+        return null
+    }
+
     /** Aplana una salida [1, N, C] a un FloatArray de N*C. */
     private fun floats(output: OrtSession.Result, name: String, expected: Int): FloatArray? {
-        val value = output.get(name).orElse(null)?.value ?: return null
+        val value = valueOf(output, name) ?: return null
         val flat = ArrayList<Float>(expected)
         flatten(value, flat)
         if (flat.size < expected) return null
@@ -281,7 +291,7 @@ class FaceEngine(context: Context) {
                     env, FloatBuffer.wrap(pixels), longArrayOf(1, 3, 112, 112)
                 ).use { tensor ->
                     embedderSession().run(mapOf("img1" to tensor, "img2" to tensor)).use { output ->
-                        val value = output.get("embeddings").orElse(null)?.value
+                        val value = valueOf(output, "embeddings")
                             ?: return@withContext null
                         val flat = ArrayList<Float>(256)
                         flatten(value, flat)
