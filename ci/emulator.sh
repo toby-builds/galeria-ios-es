@@ -4,6 +4,12 @@ set -euo pipefail
 APK=app/build/outputs/apk/release/app-release.apk
 mkdir -p screenshots
 
+# Texto visible en pantalla, para dejar constancia en el registro de lo que dice la app.
+dump_text() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml 2>/dev/null | sed -e 's/<[^>]*>/ /g' | tr -s ' \n' ' ' | head -c 500
+}
+
 # --- sample photos -----------------------------------------------------------
 mkdir -p /tmp/photos
 python3 ci/make_images.py /tmp/photos
@@ -20,7 +26,13 @@ if [ "$COUNT" -lt 10 ]; then
   done
   sleep 2
 fi
-echo "photos indexed: $(adb shell content query --uri content://media/external/images/media --projection _id 2>/dev/null | grep -c '_id' || true)"
+for i in 1 2 3 4 5 6; do
+  N=$(adb shell content query --uri content://media/external/images/media --projection _id 2>/dev/null | grep -c '_id' || true)
+  echo "indexadas=$N"
+  if [ "${N:-0}" -ge 46 ]; then break; fi
+  adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+  sleep 5
+done
 
 adb install -r "$APK"
 adb shell pm grant com.hubclub.iosgallery android.permission.READ_MEDIA_IMAGES || true
@@ -90,56 +102,6 @@ else
   echo "REJILLA_TRAS_VISOR=CAMBIO_AL_SALIR"
 fi
 
-# --- 1b) la pantalla de fotos borrosas ----------------------------------------
-MASB=$(python3 ci/tap_text.py "mas" || true); MASB=$(echo "$MASB" | head -1)
-echo "boton_mas_borrosas=$MASB"
-case "$MASB" in
-  [0-9]*" "[0-9]*) adb shell input tap $MASB;;
-  *) adb shell input tap $((W*93/100)) $((H-55));;
-esac
-sleep 3
-BOR=$(python3 ci/tap_text.py "fotos borrosas" || true); BOR=$(echo "$BOR" | head -1)
-echo "item_borrosas=$BOR"
-case "$BOR" in
-  [0-9]*" "[0-9]*) adb shell input tap $BOR;;
-esac
-sleep 25
-adb exec-out screencap -p > screenshots/03b-borrosas.png
-adb shell input keyevent 4
-sleep 2
-
-# --- 1c) álbumes automáticos por fecha ----------------------------------------
-ALBTAB=$(python3 ci/tap_text.py "albumes" || true); ALBTAB=$(echo "$ALBTAB" | head -1)
-echo "tab_albumes=$ALBTAB"
-case "$ALBTAB" in
-  [0-9]*" "[0-9]*) adb shell input tap $ALBTAB;;
-esac
-sleep 4
-adb exec-out screencap -p > screenshots/03c-albumes.png
-
-# --- 1d) fotos repetidas ------------------------------------------------------
-FOTTAB=$(python3 ci/tap_text.py "biblioteca" || true); FOTTAB=$(echo "$FOTTAB" | head -1)
-echo "tab_fotos=$FOTTAB"
-case "$FOTTAB" in
-  [0-9]*" "[0-9]*) adb shell input tap $FOTTAB;;
-esac
-sleep 3
-MASR=$(python3 ci/tap_text.py "mas" || true); MASR=$(echo "$MASR" | head -1)
-case "$MASR" in
-  [0-9]*" "[0-9]*) adb shell input tap $MASR;;
-  *) adb shell input tap $((W*93/100)) $((H-55));;
-esac
-sleep 3
-REP=$(python3 ci/tap_text.py "fotos repetidas" || true); REP=$(echo "$REP" | head -1)
-echo "item_repetidas=$REP"
-case "$REP" in
-  [0-9]*" "[0-9]*) adb shell input tap $REP;;
-esac
-sleep 25
-adb exec-out screencap -p > screenshots/03d-repetidas.png
-adb shell input keyevent 4
-sleep 2
-
 # --- 2) selection, "A privada" y la carpeta privada ---------------------------
 adb shell input swipe $((W/5)) $((H*3/10)) $((W/5)) $((H*3/10)) 900
 sleep 2
@@ -199,5 +161,52 @@ adb exec-out screencap -p > screenshots/12-visor-oscuro-barra-vuelve.png
 adb shell input keyevent 4
 sleep 2
 adb exec-out screencap -p > screenshots/13-oscuro-tras-visor.png
+
+# --- pantallas inteligentes, con la biblioteca recien recargada ---------------
+adb shell cmd uimode night no
+sleep 2
+adb shell am force-stop com.hubclub.iosgallery || true
+sleep 1
+adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
+sleep 10
+MASF=$(python3 ci/tap_text.py "mas" || true); MASF=$(echo "$MASF" | head -1)
+case "$MASF" in
+  [0-9]*" "[0-9]*) adb shell input tap $MASF;;
+  *) adb shell input tap $((W*93/100)) $((H-55));;
+esac
+sleep 3
+BOR=$(python3 ci/tap_text.py "fotos borrosas" || true); BOR=$(echo "$BOR" | head -1)
+echo "item_borrosas=$BOR"
+case "$BOR" in
+  [0-9]*" "[0-9]*) adb shell input tap $BOR;;
+esac
+sleep 30
+adb exec-out screencap -p > screenshots/14-borrosas.png
+echo "TEXTO_BORROSAS=$(dump_text)"
+adb shell input keyevent 4
+sleep 2
+MASG=$(python3 ci/tap_text.py "mas" || true); MASG=$(echo "$MASG" | head -1)
+case "$MASG" in
+  [0-9]*" "[0-9]*) adb shell input tap $MASG;;
+  *) adb shell input tap $((W*93/100)) $((H-55));;
+esac
+sleep 3
+REP=$(python3 ci/tap_text.py "fotos repetidas" || true); REP=$(echo "$REP" | head -1)
+echo "item_repetidas=$REP"
+case "$REP" in
+  [0-9]*" "[0-9]*) adb shell input tap $REP;;
+esac
+sleep 30
+adb exec-out screencap -p > screenshots/15-repetidas.png
+echo "TEXTO_REPETIDAS=$(dump_text)"
+adb shell input keyevent 4
+sleep 2
+ALBT=$(python3 ci/tap_text.py "albumes" || true); ALBT=$(echo "$ALBT" | head -1)
+case "$ALBT" in
+  [0-9]*" "[0-9]*) adb shell input tap $ALBT;;
+esac
+sleep 4
+adb exec-out screencap -p > screenshots/16-albumes.png
+echo "TEXTO_ALBUMES=$(dump_text)"
 
 ls -l screenshots
