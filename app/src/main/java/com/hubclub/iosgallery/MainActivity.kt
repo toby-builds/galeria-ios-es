@@ -594,7 +594,11 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                     current = tab,
                     onSelect = { tab = it },
                     scale = settings.dockScale,
-                    onMenu = { showMenu = true }
+                    onMenu = if (tab == GalleryTab.Library) {
+                        { showMenu = true }
+                    } else {
+                        null
+                    }
                 )
             }
 
