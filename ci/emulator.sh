@@ -344,12 +344,15 @@ case "$P1" in
   [0-9]*" "[0-9]*) PX=$(echo $P1|cut -d' ' -f1); PY3=$(echo $P1|cut -d' ' -f2); adb shell input swipe $PX $PY3 $PX $PY3 900;;
 esac
 sleep 2
-for n in 2 3; do
-  PN=$(python3 ci/tap_text.py "prueba$n" || true); PN=$(echo "$PN" | head -1)
-  echo "album_$n=$PN"
-  case "$PN" in [0-9]*" "[0-9]*) adb shell input tap $PN;; esac
+if [ "$P1" != "NOFOUND" ] && [ -n "$P1" ]; then
+  AX=$(echo $P1 | cut -d' ' -f1); AY=$(echo $P1 | cut -d' ' -f2)
+  DX=$((W*103/320))
+  adb shell input tap $((AX+DX)) $AY
   sleep 1
-done
+  adb shell input tap $((AX+2*DX)) $AY
+  sleep 1
+  echo "marcados_tres_en=$AX,$AY paso=$DX"
+fi
 adb exec-out screencap -p > screenshots/25-tres-seleccionados.png
 BORB=$(python3 ci/tap_text.py "borrar" || true); BORB=$(echo "$BORB" | head -1)
 echo "boton_borrar_tres=$BORB"
@@ -383,9 +386,9 @@ adb shell input tap $OCU
 sleep 4
 adb exec-out screencap -p > screenshots/29-lista-sin-el-album.png
 # a Personalizar, bajar hasta "Albumes ocultos"
-MAS2=$(python3 ci/tap_text.py "mas" || true); MAS2=$(echo "$MAS2" | head -1)
-case "$MAS2" in [0-9]*" "[0-9]*) adb shell input tap $MAS2;; *) adb shell input tap $((W*93/100)) $((H-55));; esac
+adb shell input tap $((W*93/100)) $((H*93/100))
 sleep 3
+adb exec-out screencap -p > screenshots/30a-menu-para-ajustes.png
 PER=$(python3 ci/tap_text.py "personalizar" || true); PER=$(echo "$PER" | head -1)
 echo "item_personalizar=$PER"
 case "$PER" in [0-9]*" "[0-9]*) adb shell input tap $PER;; esac
