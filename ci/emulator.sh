@@ -56,8 +56,16 @@ else
   echo "SCROLL_GESTURE=OK_LA_REJILLA_SE_MOVIO"
 fi
 adb shell input tap $((W/5)) $((H*3/10))
-sleep 4
-adb exec-out screencap -p > screenshots/02-visor.png
+sleep 1
+adb exec-out screencap -p > screenshots/02a-visor-con-barra.png
+sleep 5
+adb exec-out screencap -p > screenshots/02b-visor-sin-barra.png
+adb shell input tap $CX $((H/2))
+sleep 1
+adb exec-out screencap -p > screenshots/02c-visor-barra-vuelve.png
+adb shell input tap $CX $((H/2))
+sleep 5
+adb exec-out screencap -p > screenshots/02d-visor-sin-barra-otra-vez.png
 adb shell input keyevent 4
 sleep 3
 adb exec-out screencap -p > screenshots/03-despues-del-visor.png
@@ -113,5 +121,16 @@ adb exec-out screencap -p > screenshots/08-vuelta-a-fotos.png
 adb shell cmd uimode night yes
 sleep 5
 adb exec-out screencap -p > screenshots/09-oscuro.png
+adb shell input tap $((W/5)) $((H*3/10))
+sleep 1
+adb exec-out screencap -p > screenshots/10-visor-oscuro-con-barra.png
+sleep 5
+adb exec-out screencap -p > screenshots/11-visor-oscuro-sin-barra.png
+adb shell input tap $CX $((H/2))
+sleep 1
+adb exec-out screencap -p > screenshots/12-visor-oscuro-barra-vuelve.png
+adb shell input keyevent 4
+sleep 2
+adb exec-out screencap -p > screenshots/13-oscuro-tras-visor.png
 
 ls -l screenshots
