@@ -71,12 +71,17 @@ fun AlbumsScreen(
     onOpenManagedAlbum: (ManagedAlbum) -> Unit,
     onOpenDayAlbum: (String) -> Unit,
     onOpenTrash: () -> Unit,
+    hiddenAlbums: Set<String> = emptySet(),
+    onHideAlbums: (Set<String>) -> Unit = {},
     onMessage: (String) -> Unit
 ) {
     val palette = GalleryTheme.palette
     // Álbumes automáticos: un grupo por día, solo con los días que tienen varias fotos.
-    val dayGroups = remember(items) {
-        groupByDate(items).filter { it.items.size >= 3 }.take(12)
+    val dayGroups = remember(items, hiddenAlbums) {
+        groupByDate(items)
+            .filter { it.items.size >= 3 }
+            .filter { "dia|${it.label}" !in hiddenAlbums }
+            .take(12)
     }
 
     var showNewAlbum by remember { mutableStateOf(false) }
@@ -87,6 +92,8 @@ fun AlbumsScreen(
     var selecting by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<Set<String>>(emptySet()) }
     var confirmBulk by remember { mutableStateOf(false) }
+    /** Claves de los álbumes que no son suyos (fecha y carpetas): se ocultan. */
+    var pickedOther by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
         Row(
@@ -99,7 +106,8 @@ fun AlbumsScreen(
         ) {
             Text(
                 text = if (selecting) {
-                    if (picked.size == 1) "1 álbum" else "${picked.size} álbumes"
+                    val total = picked.size + pickedOther.size
+                    if (total == 1) "1 álbum" else "$total álbumes"
                 } else "Álbumes",
                 color = palette.primaryText,
                 fontSize = 20.sp,
@@ -120,6 +128,7 @@ fun AlbumsScreen(
                         .combinedClickable(onClick = {
                             selecting = false
                             picked = emptySet()
+                            pickedOther = emptySet()
                         })
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 )
@@ -173,17 +182,23 @@ fun AlbumsScreen(
                         count = group.items.size,
                         cover = group.items.firstOrNull(),
                         selectionMode = selecting,
-                        selected = false,
+                        selected = ("dia|" + group.label) in pickedOther,
                         onClick = {
                             if (selecting) {
-                                onMessage("Los álbumes por fecha se arman solos: no se pueden borrar")
+                                val key = "dia|" + group.label
+                                pickedOther = if (key in pickedOther) pickedOther - key else pickedOther + key
                             } else {
                                 onOpenDayAlbum(group.label)
                             }
                         },
                         onLongClick = {
-                            if (!selecting) selecting = true
-                            onMessage("Los álbumes por fecha se arman solos: no se pueden borrar")
+                            val key = "dia|" + group.label
+                            if (selecting) {
+                                pickedOther = if (key in pickedOther) pickedOther - key else pickedOther + key
+                            } else {
+                                selecting = true
+                                pickedOther = setOf(key)
+                            }
                         }
                     )
                 }
@@ -247,17 +262,23 @@ fun AlbumsScreen(
                         count = album.count,
                         cover = album.cover,
                         selectionMode = selecting,
-                        selected = false,
+                        selected = ("carpeta|" + album.bucketId) in pickedOther,
                         onClick = {
                             if (selecting) {
-                                onMessage("Esta es una carpeta del teléfono: no se borra desde aquí")
+                                val key = "carpeta|" + album.bucketId
+                                pickedOther = if (key in pickedOther) pickedOther - key else pickedOther + key
                             } else {
                                 onOpenDeviceAlbum(album)
                             }
                         },
                         onLongClick = {
-                            if (!selecting) selecting = true
-                            onMessage("Esta es una carpeta del teléfono: no se borra desde aquí")
+                            val key = "carpeta|" + album.bucketId
+                            if (selecting) {
+                                pickedOther = if (key in pickedOther) pickedOther - key else pickedOther + key
+                            } else {
+                                selecting = true
+                                pickedOther = setOf(key)
+                            }
                         }
                     )
                 }
@@ -299,9 +320,29 @@ fun AlbumsScreen(
                     })
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
+            if (pickedOther.isNotEmpty()) {
+                Text(
+                    text = if (pickedOther.size == 1) "Ocultar 1 álbum" else "Ocultar ${pickedOther.size} álbumes",
+                    color = palette.accent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .combinedClickable {
+                            onHideAlbums(pickedOther)
+                            onMessage(
+                                if (pickedOther.size == 1) "Álbum oculto. Las fotos siguen en tu biblioteca"
+                                else "${pickedOther.size} álbumes ocultos. Las fotos siguen en tu biblioteca"
+                            )
+                            pickedOther = emptySet()
+                            selecting = false
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
             Text(
                 text = when (picked.size) {
-                    0 -> "Elige los álbumes que sobran"
+                    0 -> if (pickedOther.isEmpty()) "Elige los álbumes que sobran" else ""
                     1 -> "Borrar 1 álbum"
                     else -> "Borrar ${picked.size} álbumes"
                 },
@@ -333,6 +374,7 @@ fun AlbumsScreen(
                 confirmBulk = false
                 selecting = false
                 picked = emptySet()
+                pickedOther = emptySet()
                 onMessage(if (total == 1) "Álbum eliminado" else "$total álbumes eliminados")
             }
         )

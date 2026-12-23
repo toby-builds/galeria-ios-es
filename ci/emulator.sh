@@ -381,11 +381,43 @@ echo "boton_borrar_tres=$BORB"
 case "$BORB" in [0-9]*" "[0-9]*) adb shell input tap $BORB;; esac
 sleep 2
 adb exec-out screencap -p > screenshots/26-aviso-tres.png
-CONF3=$(python3 ci/tap_text.py "eliminar 3" || true); CONF3=$(echo "$CONF3" | head -1)
+CONF3=$(python3 ci/tap_text.py "eliminar 3 albumes" || true); CONF3=$(echo "$CONF3" | head -1)
 echo "confirmar_tres=$CONF3"
 case "$CONF3" in [0-9]*" "[0-9]*) adb shell input tap $CONF3;; esac
 sleep 4
 adb exec-out screencap -p > screenshots/27-albumes-borrados.png
+
+# --- ocultar un album que no es suyo y recuperarlo desde Personalizar --------
+adb shell am force-stop com.hubclub.iosgallery || true
+sleep 1
+adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
+sleep 8
+ALBT5=$(python3 ci/tap_text.py "albumes" || true); ALBT5=$(echo "$ALBT5" | head -1)
+case "$ALBT5" in [0-9]*" "[0-9]*) adb shell input tap $ALBT5;; esac
+sleep 3
+HOY2=$(python3 ci/tap_text.py "hoy" || true); HOY2=$(echo "$HOY2" | head -1)
+echo "album_a_ocultar=$HOY2"
+case "$HOY2" in
+  [0-9]*" "[0-9]*) HX2=$(echo $HOY2|cut -d' ' -f1); HY2=$(echo $HOY2|cut -d' ' -f2); adb shell input swipe $HX2 $HY2 $HX2 $HY2 900;;
+esac
+sleep 3
+adb exec-out screencap -p > screenshots/28-ocultar-seleccion.png
+OCU=$(python3 ci/tap_text.py "ocultar" || true); OCU=$(echo "$OCU" | head -1)
+echo "boton_ocultar=$OCU"
+case "$OCU" in [0-9]*" "[0-9]*) adb shell input tap $OCU;; esac
+sleep 4
+adb exec-out screencap -p > screenshots/29-lista-sin-el-album.png
+# a Personalizar, bajar hasta "Albumes ocultos"
+MAS2=$(python3 ci/tap_text.py "mas" || true); MAS2=$(echo "$MAS2" | head -1)
+case "$MAS2" in [0-9]*" "[0-9]*) adb shell input tap $MAS2;; *) adb shell input tap $((W*93/100)) $((H-55));; esac
+sleep 3
+PER=$(python3 ci/tap_text.py "personalizar" || true); PER=$(echo "$PER" | head -1)
+echo "item_personalizar=$PER"
+case "$PER" in [0-9]*" "[0-9]*) adb shell input tap $PER;; esac
+sleep 3
+for i in 1 2 3 4 5 6; do adb shell input swipe $CX $YBOT $CX $YTOP 300; sleep 1; done
+sleep 2
+adb exec-out screencap -p > screenshots/30-albumes-ocultos-ajustes.png
 
 # --- el aviso del permiso sale una sola vez ---------------------------------
 adb shell appops set com.hubclub.iosgallery MANAGE_EXTERNAL_STORAGE default || true

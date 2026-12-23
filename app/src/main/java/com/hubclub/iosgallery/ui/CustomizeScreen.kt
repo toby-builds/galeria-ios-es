@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,8 @@ fun CustomizeScreen(
     onFacesEnabled: (Boolean) -> Unit,
     onFacesOnlyCharging: (Boolean) -> Unit,
     onFacesWifiOnly: (Boolean) -> Unit,
+    onShowAlbum: (String) -> Unit,
+    onShowAllAlbums: () -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -113,6 +116,50 @@ fun CustomizeScreen(
                         current = GalleryTab.Library,
                         onSelect = {},
                         scale = settings.dockScale
+                    )
+                }
+            }
+
+            // ---- álbumes ocultos ----------------------------------------------
+            if (settings.hiddenAlbums.isNotEmpty()) {
+                SettingsCard(
+                    title = "Álbumes ocultos",
+                    value = "${settings.hiddenAlbums.size}",
+                    hint = "Se quitaron de la lista de Álbumes. Las fotos siguen en tu biblioteca."
+                ) {
+                    settings.hiddenAlbums.sorted().forEach { key ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = key.split("|").last(),
+                                color = palette.primaryText,
+                                fontSize = 15.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "Mostrar",
+                                color = palette.accent,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { onShowAlbum(key) }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = "Mostrar todos",
+                        color = palette.accent,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onShowAllAlbums() }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
             }

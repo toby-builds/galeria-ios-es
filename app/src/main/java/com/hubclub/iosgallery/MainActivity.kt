@@ -608,6 +608,8 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                                 },
                                 onOpenDayAlbum = { label -> screen = Screen.DayAlbum(label) },
                                 onOpenTrash = { screen = Screen.Trash },
+                                hiddenAlbums = settings.hiddenAlbums,
+                                onHideAlbums = { vm.hideAlbums(it) },
                                 onMessage = message
                             )
 
@@ -644,6 +646,8 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                         onFacesEnabled = { vm.setFacesEnabled(it) },
                         onFacesOnlyCharging = { vm.setFacesIndexOnlyCharging(it) },
                         onFacesWifiOnly = { vm.setFacesWifiOnlyDownload(it) },
+                        onShowAlbum = { vm.showAlbum(it) },
+                        onShowAllAlbums = { vm.showAllAlbums() },
                         onReset = { vm.resetSettings() },
                         onBack = { screen = Screen.Tabs }
                     )
