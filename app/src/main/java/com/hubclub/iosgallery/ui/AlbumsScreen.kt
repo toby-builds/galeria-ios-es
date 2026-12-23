@@ -172,8 +172,19 @@ fun AlbumsScreen(
                         name = group.label,
                         count = group.items.size,
                         cover = group.items.firstOrNull(),
-                        onClick = { onOpenDayAlbum(group.label) },
-                        onLongClick = { onOpenDayAlbum(group.label) }
+                        selectionMode = selecting,
+                        selected = false,
+                        onClick = {
+                            if (selecting) {
+                                onMessage("Los álbumes por fecha se arman solos: no se pueden borrar")
+                            } else {
+                                onOpenDayAlbum(group.label)
+                            }
+                        },
+                        onLongClick = {
+                            if (!selecting) selecting = true
+                            onMessage("Los álbumes por fecha se arman solos: no se pueden borrar")
+                        }
                     )
                 }
             }
@@ -235,8 +246,19 @@ fun AlbumsScreen(
                         name = album.name,
                         count = album.count,
                         cover = album.cover,
-                        onClick = { onOpenDeviceAlbum(album) },
-                        onLongClick = { onOpenDeviceAlbum(album) }
+                        selectionMode = selecting,
+                        selected = false,
+                        onClick = {
+                            if (selecting) {
+                                onMessage("Esta es una carpeta del teléfono: no se borra desde aquí")
+                            } else {
+                                onOpenDeviceAlbum(album)
+                            }
+                        },
+                        onLongClick = {
+                            if (!selecting) selecting = true
+                            onMessage("Esta es una carpeta del teléfono: no se borra desde aquí")
+                        }
                     )
                 }
             }

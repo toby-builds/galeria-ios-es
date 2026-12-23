@@ -107,6 +107,29 @@ else
   echo "REJILLA_TRAS_VISOR=CAMBIO_AL_SALIR"
 fi
 
+# --- 1b) el visor pasa de foto al deslizar ------------------------------------
+adb shell input tap $((W/5)) $((H*3/10))
+sleep 3
+adb exec-out screencap -p > screenshots/03b-visor-foto-1.png
+adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250
+sleep 3
+adb exec-out screencap -p > screenshots/03c-visor-foto-2.png
+if cmp -s screenshots/03b-visor-foto-1.png screenshots/03c-visor-foto-2.png; then
+  echo "VISOR_PASA_AL_DESLIZAR=NO"
+else
+  echo "VISOR_PASA_AL_DESLIZAR=SI"
+fi
+adb shell input swipe $((W*8/10)) $((H/2)) $((W*2/10)) $((H/2)) 250
+sleep 2
+adb exec-out screencap -p > screenshots/03d-visor-foto-3.png
+if cmp -s screenshots/03c-visor-foto-2.png screenshots/03d-visor-foto-3.png; then
+  echo "VISOR_PASA_SEGUNDA_VEZ=NO"
+else
+  echo "VISOR_PASA_SEGUNDA_VEZ=SI"
+fi
+adb shell input keyevent 4
+sleep 2
+
 # --- 2) selection, "A privada" y la carpeta privada ---------------------------
 adb shell input swipe $((W/5)) $((H*3/10)) $((W/5)) $((H*3/10)) 900
 sleep 2
@@ -212,6 +235,16 @@ case "$ALBT" in
 esac
 sleep 4
 adb exec-out screencap -p > screenshots/16-albumes.png
+# pulsacion larga en un album: tiene que entrar en modo seleccion
+HOYC=$(python3 ci/tap_text.py "hoy" || true); HOYC=$(echo "$HOYC" | head -1)
+echo "album_hoy_largo=$HOYC"
+case "$HOYC" in
+  [0-9]*" "[0-9]*) HX=$(echo $HOYC|cut -d' ' -f1); HY=$(echo $HOYC|cut -d' ' -f2); adb shell input swipe $HX $HY $HX $HY 900;;
+esac
+sleep 3
+adb exec-out screencap -p > screenshots/16b-album-seleccion.png
+LISTO=$(python3 ci/tap_text.py "listo" || true); LISTO=$(echo "$LISTO" | head -1)
+echo "album_entra_en_seleccion=$LISTO"
 echo "TEXTO_ALBUMES=$(dump_text)"
 
 # --- repetidas: seleccionar todas y borrar en bloque ------------------------

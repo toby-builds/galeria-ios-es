@@ -485,7 +485,11 @@ private fun ZoomableImage(
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { container = it }
-            .pointerInput(item.id) {
+            // Solo se queda con el arrastre cuando la foto esta ampliada. Sin
+            // ampliar, el gesto tiene que llegar al paginador para pasar de foto;
+            // antes se lo comia este detector y habia que salir y volver a entrar.
+            .pointerInput(item.id, scale > 1.001f) {
+                if (scale <= 1.001f) return@pointerInput
                 detectTransformGestures { _, pan, zoom, _ ->
                     val newScale = (scale * zoom).coerceIn(1f, 6f)
                     scale = newScale
