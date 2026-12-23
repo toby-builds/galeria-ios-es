@@ -339,6 +339,54 @@ sleep 3
 adb exec-out screencap -p > screenshots/23-albumes-borrado.png
 echo "TEXTO_ALBUMES_BORRADO=$(dump_text)"
 
+# --- tres albumes propios: seleccionar los tres y borrarlos de una sola vez ---
+adb shell am force-stop com.hubclub.iosgallery || true
+sleep 1
+adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
+sleep 8
+ALBT4=$(python3 ci/tap_text.py "albumes" || true); ALBT4=$(echo "$ALBT4" | head -1)
+case "$ALBT4" in [0-9]*" "[0-9]*) adb shell input tap $ALBT4;; esac
+sleep 3
+for n in 1 2 3; do
+  NEW=$(python3 ci/tap_text.py "nuevo album" || true); NEW=$(echo "$NEW" | head -1)
+  case "$NEW" in
+    [0-9]*" "[0-9]*) ;;
+    *) NEW="$((W*93/100)) $((H/12))";;
+  esac
+  echo "nuevo_album_$n=$NEW"
+  adb shell input tap $NEW
+  sleep 2
+  adb shell input text "Prueba$n"
+  sleep 1
+  CRE=$(python3 ci/tap_text.py "crear" || true); CRE=$(echo "$CRE" | head -1)
+  case "$CRE" in [0-9]*" "[0-9]*) adb shell input tap $CRE;; esac
+  sleep 3
+done
+adb exec-out screencap -p > screenshots/24-tres-albumes.png
+P1=$(python3 ci/tap_text.py "prueba1" || true); P1=$(echo "$P1" | head -1)
+echo "album_1=$P1"
+case "$P1" in
+  [0-9]*" "[0-9]*) PX=$(echo $P1|cut -d' ' -f1); PY3=$(echo $P1|cut -d' ' -f2); adb shell input swipe $PX $PY3 $PX $PY3 900;;
+esac
+sleep 2
+for n in 2 3; do
+  PN=$(python3 ci/tap_text.py "prueba$n" || true); PN=$(echo "$PN" | head -1)
+  echo "album_$n=$PN"
+  case "$PN" in [0-9]*" "[0-9]*) adb shell input tap $PN;; esac
+  sleep 1
+done
+adb exec-out screencap -p > screenshots/25-tres-seleccionados.png
+BORB=$(python3 ci/tap_text.py "borrar" || true); BORB=$(echo "$BORB" | head -1)
+echo "boton_borrar_tres=$BORB"
+case "$BORB" in [0-9]*" "[0-9]*) adb shell input tap $BORB;; esac
+sleep 2
+adb exec-out screencap -p > screenshots/26-aviso-tres.png
+CONF3=$(python3 ci/tap_text.py "eliminar 3" || true); CONF3=$(echo "$CONF3" | head -1)
+echo "confirmar_tres=$CONF3"
+case "$CONF3" in [0-9]*" "[0-9]*) adb shell input tap $CONF3;; esac
+sleep 4
+adb exec-out screencap -p > screenshots/27-albumes-borrados.png
+
 # --- el aviso del permiso sale una sola vez ---------------------------------
 adb shell appops set com.hubclub.iosgallery MANAGE_EXTERNAL_STORAGE default || true
 adb shell pm clear com.hubclub.iosgallery || true
