@@ -104,19 +104,7 @@ fun GlassSegmented(
                     .height(height)
                     .padding(4.dp)
                     .clip(RoundedCornerShape((height - 8.dp) / 2))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                palette.accent.copy(alpha = 0.30f),
-                                palette.accent.copy(alpha = 0.16f)
-                            )
-                        )
-                    )
-                    .border(
-                        0.8.dp,
-                        Color.White.copy(alpha = 0.45f),
-                        RoundedCornerShape((height - 8.dp) / 2)
-                    )
+                    .background(palette.accent.copy(alpha = 0.18f))
             )
             Row(Modifier.fillMaxSize()) {
                 options.forEachIndexed { index, label ->
@@ -145,26 +133,22 @@ fun GlassSegmented(
 val LocalGridColumns = androidx.compose.runtime.compositionLocalOf { 3 }
 
 enum class GalleryTab(val label: String, val icon: ImageVector) {
-    Library("Library", GalleryIcons.Library),
-    Albums("Albums", GalleryIcons.Albums),
-    Favorites("Favorites", GalleryIcons.Heart),
-    Search("Search", GalleryIcons.Search)
+    Library("Biblioteca", GalleryIcons.Library),
+    Albums("Álbumes", GalleryIcons.Albums),
+    Favorites("Favoritos", GalleryIcons.Heart),
+    Search("Buscar", GalleryIcons.Search)
 }
 
 // --------------------------------------------------------------------- pieces
 
 @Composable
 fun Hairline(modifier: Modifier = Modifier) {
-    val glass = GalleryTheme.glass
+    val palette = GalleryTheme.palette
     Box(
         modifier
             .fillMaxWidth()
             .height(0.8.dp)
-            .background(
-                Brush.horizontalGradient(
-                    listOf(Color.Transparent, glass.borderBottom, Color.Transparent)
-                )
-            )
+            .background(palette.separator)
     )
 }
 
@@ -202,11 +186,7 @@ fun LargeTitleBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    listOf(palette.background.copy(alpha = 0.55f), Color.Transparent)
-                )
-            )
+            .background(palette.background)
             .statusBarsPadding()
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp)
     ) {
@@ -275,7 +255,7 @@ fun DetailTopBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GlassIconButton(
                     icon = GalleryIcons.Back,
-                    contentDescription = "Back",
+                    contentDescription = "Atrás",
                     onClick = onBack,
                     tint = palette.primaryText,
                     size = 36.dp,
@@ -334,13 +314,14 @@ fun GalleryBottomBar(
     current: GalleryTab,
     onSelect: (GalleryTab) -> Unit,
     modifier: Modifier = Modifier,
-    scale: Float = 1f
+    scale: Float = 1f,
+    onMenu: (() -> Unit)? = null
 ) {
-    val glass = GalleryTheme.glass
+    val palette = GalleryTheme.palette
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(glass.scrimStart, glass.scrimEnd)))
+            .background(palette.background)
             .windowInsetsPadding(WindowInsets.navigationBars)
     ) {
         Box(
@@ -349,7 +330,12 @@ fun GalleryBottomBar(
                 .padding(top = 18.dp, bottom = 12.dp),
             contentAlignment = Alignment.Center
         ) {
-            DockPill(current = current, onSelect = onSelect, scale = scale)
+            DockPill(
+                current = current,
+                onSelect = onSelect,
+                scale = scale,
+                onMenu = onMenu
+            )
         }
     }
 }
@@ -360,16 +346,18 @@ fun DockPill(
     current: GalleryTab,
     onSelect: (GalleryTab) -> Unit,
     scale: Float = 1f,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMenu: (() -> Unit)? = null
 ) {
     val glass = GalleryTheme.glass
     val tabs = GalleryTab.entries
     val selectedIndex = tabs.indexOf(current)
+    val slotCount = tabs.size + if (onMenu != null) 1 else 0
 
     val tile = 56.dp * scale
     val gap = 10.dp * scale
     val inset = 12.dp * scale
-    val dockWidth = tile * tabs.size + gap * (tabs.size - 1) + inset * 2
+    val dockWidth = tile * slotCount + gap * (slotCount - 1) + inset * 2
     val step = tile + gap
     val pillRadius = 30.dp * scale
     val tileRadius = 17.dp * scale
@@ -386,24 +374,8 @@ fun DockPill(
                 spotColor = Color.Black.copy(alpha = 0.4f)
             )
             .clip(RoundedCornerShape(pillRadius))
-            .background(Brush.linearGradient(listOf(glass.fillTop, glass.fillBottom)))
-            .border(
-                width = 1.dp,
-                color = glass.borderTop,
-                shape = RoundedCornerShape(pillRadius)
-            )
+            .background(glass.fillTop)
     ) {
-        // bright lip along the top edge of the pill
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to glass.highlight,
-                        0.05f to Color.Transparent
-                    )
-                )
-        )
         // the highlight glides between tiles on a fluid spring
         val glide by animateDpAsState(
             targetValue = inset + step * selectedIndex,
@@ -434,16 +406,57 @@ fun DockPill(
                     onClick = { onSelect(tab) }
                 )
             }
+            if (onMenu != null) {
+                DockMenuTile(
+                    size = tile,
+                    cornerRadius = tileRadius,
+                    iconSize = 25.dp * scale,
+                    onClick = onMenu
+                )
+            }
         }
     }
 }
 
-/** Two-stop gradient per section, in the spirit of iOS app icons. */
-private fun dockGradient(tab: GalleryTab): Pair<Color, Color> = when (tab) {
-    GalleryTab.Library -> Color(0xFF63B4FF) to Color(0xFF0A6BFF)
-    GalleryTab.Albums -> Color(0xFFC08CFF) to Color(0xFF7A46F0)
-    GalleryTab.Favorites -> Color(0xFFFF8BAE) to Color(0xFFFF2D55)
-    GalleryTab.Search -> Color(0xFFAEB6C6) to Color(0xFF5E6779)
+/** The header menu, living in the dock beside the section icons. */
+@Composable
+private fun DockMenuTile(
+    size: Dp,
+    cornerRadius: Dp,
+    iconSize: Dp,
+    onClick: () -> Unit
+) {
+    val color = Color(0xFF6E7684)
+    Box(
+        modifier = Modifier
+            .size(size)
+            .shadow(
+                elevation = 6.dp,
+                shape = RoundedCornerShape(cornerRadius),
+                clip = false,
+                ambientColor = color.copy(alpha = 0.45f),
+                spotColor = color.copy(alpha = 0.55f)
+            )
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(color)
+            .glassClickable(pressedScale = 0.9f, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = GalleryIcons.More,
+            contentDescription = "Más",
+            tint = Color.White,
+            modifier = Modifier.size(iconSize)
+        )
+    }
+}
+
+/** One flat colour per section. */
+private fun dockColor(tab: GalleryTab): Color = when (tab) {
+    GalleryTab.Library -> Color(0xFF2F7BFF)
+    GalleryTab.Albums -> Color(0xFF8C5CF6)
+    GalleryTab.Favorites -> Color(0xFFFF3B63)
+    GalleryTab.Search -> Color(0xFF6E7684)
 }
 
 @Composable
@@ -455,7 +468,7 @@ private fun DockTile(
     iconSize: Dp,
     onClick: () -> Unit
 ) {
-    val (top, bottom) = dockGradient(tab)
+    val color = dockColor(tab)
     val scale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.93f,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
@@ -478,31 +491,14 @@ private fun DockTile(
                 elevation = if (selected) 12.dp else 6.dp,
                 shape = RoundedCornerShape(cornerRadius),
                 clip = false,
-                ambientColor = bottom.copy(alpha = 0.45f),
-                spotColor = bottom.copy(alpha = 0.55f)
+                ambientColor = color.copy(alpha = 0.45f),
+                spotColor = color.copy(alpha = 0.55f)
             )
             .clip(RoundedCornerShape(cornerRadius))
-            .background(Brush.verticalGradient(listOf(top, bottom)))
-            .border(
-                width = 0.8.dp,
-                brush = Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.10f))
-                ),
-                shape = RoundedCornerShape(cornerRadius)
-            )
+            .background(color)
             .glassClickable(pressedScale = 0.9f, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.26f),
-                        0.52f to Color.Transparent
-                    )
-                )
-        )
         Icon(
             imageVector = tab.icon,
             contentDescription = tab.label,
@@ -544,18 +540,6 @@ fun MediaThumbnail(
             contentDescription = item.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
-        )
-
-        // a whisper of glass over every tile, so the grid reads as one material
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = 0.06f),
-                        0.5f to Color.Transparent
-                    )
-                )
         )
 
         if (item.isVideo) {
@@ -784,7 +768,7 @@ fun PrimaryButton(
 }
 
 @Composable
-fun LoadingState(message: String = "Loading your library…") {
+fun LoadingState(message: String = "Cargando tu biblioteca…") {
     val palette = GalleryTheme.palette
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -839,7 +823,7 @@ fun GallerySearchField(
                 if (value.isNotEmpty()) {
                     Icon(
                         imageVector = GalleryIcons.Close,
-                        contentDescription = "Clear",
+                        contentDescription = "Borrar",
                         tint = palette.tertiaryText,
                         modifier = Modifier
                             .size(15.dp)
@@ -967,7 +951,7 @@ fun GalleryActionSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Cancel",
+                        text = "Cancelar",
                         color = palette.accent,
                         fontSize = 15.5.sp,
                         fontWeight = FontWeight.SemiBold
@@ -1011,7 +995,7 @@ fun InfoRow(label: String, value: String, mono: Boolean = false) {
 @Composable
 fun SubtitleLine(items: Int, videos: Int): String {
     val photos = items - videos
-    val photoText = if (photos == 1) "1 photo" else "${formatNumber(photos)} photos"
+    val photoText = if (photos == 1) "1 foto" else "${formatNumber(photos)} fotos"
     val videoText = if (videos == 1) "1 video" else "${formatNumber(videos)} videos"
     return if (videos == 0) photoText else "$photoText · $videoText"
 }

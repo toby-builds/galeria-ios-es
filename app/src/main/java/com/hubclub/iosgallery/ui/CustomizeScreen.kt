@@ -53,7 +53,7 @@ fun CustomizeScreen(
     val palette = GalleryTheme.palette
 
     Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
-        DetailTopBar(title = "Customize", onBack = onBack) {
+        DetailTopBar(title = "Personalizar", onBack = onBack) {
             // .glassEffect(.regular.tint(.blue.opacity(0.4)).interactive(), in: .capsule)
             GlassPanel(
                 modifier = Modifier
@@ -65,7 +65,7 @@ fun CustomizeScreen(
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)
             ) {
                 Text(
-                    text = "Reset",
+                    text = "Restablecer",
                     color = palette.accent,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
@@ -82,7 +82,7 @@ fun CustomizeScreen(
         ) {
             // ---- live dock preview -------------------------------------------
             Text(
-                text = "Preview",
+                text = "Vista previa",
                 color = palette.secondaryText,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -115,9 +115,9 @@ fun CustomizeScreen(
 
             // ---- dock size ---------------------------------------------------
             SettingsCard(
-                title = "Dock size",
+                title = "Tamaño de la barra",
                 value = "${(settings.dockScale * 100).roundToInt()}%",
-                hint = "Make the bottom dock smaller or larger."
+                hint = "Haz la barra de abajo más pequeña o más grande."
             ) {
                 Slider(
                     value = settings.dockScale,
@@ -129,16 +129,16 @@ fun CustomizeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Small", color = palette.tertiaryText, fontSize = 11.sp)
-                    Text("Large", color = palette.tertiaryText, fontSize = 11.sp)
+                    Text("Pequeña", color = palette.tertiaryText, fontSize = 11.sp)
+                    Text("Grande", color = palette.tertiaryText, fontSize = 11.sp)
                 }
             }
 
             // ---- glass transparency ------------------------------------------
             SettingsCard(
-                title = "Glass transparency",
+                title = "Transparencia de los paneles",
                 value = "${(settings.glassOpacity * 100).roundToInt()}%",
-                hint = "Lower is more transparent — your photos show through the panels."
+                hint = "Más bajo es más transparente: tus fotos se ven a través de los paneles."
             ) {
                 Slider(
                     value = settings.glassOpacity,
@@ -150,16 +150,16 @@ fun CustomizeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Clear", color = palette.tertiaryText, fontSize = 11.sp)
-                    Text("Solid", color = palette.tertiaryText, fontSize = 11.sp)
+                    Text("Transparente", color = palette.tertiaryText, fontSize = 11.sp)
+                    Text("Sólido", color = palette.tertiaryText, fontSize = 11.sp)
                 }
             }
 
             // ---- grid columns -------------------------------------------------
             SettingsCard(
-                title = "Grid columns",
-                value = "${settings.gridColumns} per row",
-                hint = "How many thumbnails fit across the library."
+                title = "Columnas de la cuadrícula",
+                value = "${settings.gridColumns} por fila",
+                hint = "Cuántas miniaturas caben a lo ancho de la biblioteca."
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -178,15 +178,19 @@ fun CustomizeScreen(
 
             // ---- theme --------------------------------------------------------
             SettingsCard(
-                title = "Appearance",
-                value = settings.themeMode.replaceFirstChar { it.uppercase() },
-                hint = "Follow the system, or stay light or dark."
+                title = "Apariencia",
+                value = when (settings.themeMode) {
+                    "light" -> "Claro"
+                    "dark" -> "Oscuro"
+                    else -> "Sistema"
+                },
+                hint = "Sigue al sistema, o quédate en claro u oscuro."
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf("system" to "System", "light" to "Light", "dark" to "Dark")
+                    listOf("system" to "Sistema", "light" to "Claro", "dark" to "Oscuro")
                         .forEach { (key, label) ->
                             ThemeChip(
                                 label = label,
@@ -213,7 +217,7 @@ fun CustomizeScreen(
                 )
                 Spacer(Modifier.size(6.dp))
                 Text(
-                    text = "Saved on this device only — no account, no sync.",
+                    text = "Guardado solo en este dispositivo: sin cuenta, sin sincronización.",
                     color = palette.tertiaryText,
                     fontSize = 11.sp
                 )
@@ -290,21 +294,8 @@ private fun ThemeChip(
             .height(38.dp)
             .clip(RoundedCornerShape(13.dp))
             .background(
-                if (selected) {
-                    Brush.verticalGradient(
-                        listOf(
-                            palette.accent.copy(alpha = 0.26f),
-                            palette.accent.copy(alpha = 0.14f)
-                        )
-                    )
-                } else {
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.06f),
-                            Color.White.copy(alpha = 0.02f)
-                        )
-                    )
-                }
+                if (selected) palette.accent.copy(alpha = 0.20f)
+                else palette.groupedBackground
             )
             .glassClickable(pressedScale = 0.94f, onClick = onClick),
         contentAlignment = Alignment.Center

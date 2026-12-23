@@ -59,6 +59,7 @@ fun LibraryScreen(
     loading: Boolean,
     albums: List<ManagedAlbum>,
     bottomBarHeight: Dp,
+    menuTick: Int,
     vm: GalleryViewModel,
     onOpenViewer: (List<MediaItem>, Int) -> Unit,
     onSelectionActive: (Boolean) -> Unit,
@@ -97,6 +98,11 @@ fun LibraryScreen(
 
     BackHandler(enabled = selectionMode) { exitSelection() }
 
+    // The dock's menu tile lives in the bottom bar, so it asks this screen to open its sheet.
+    LaunchedEffect(menuTick) {
+        if (menuTick > 0 && !selectionMode) showMenu = true
+    }
+
     val visible = remember(items, favoritesOnly, newestFirst) {
         val base = if (favoritesOnly) items.filter { it.id in favorites } else items
         if (newestFirst) base else base.reversed()
@@ -122,19 +128,10 @@ fun LibraryScreen(
             )
         } else {
             LargeTitleBar(
-                title = "Library",
-                subtitle = if (items.isEmpty()) "No items yet" else SubtitleLine(items.size, videoCount),
+                title = "Biblioteca",
+                subtitle = if (items.isEmpty()) "Aún no hay elementos" else SubtitleLine(items.size, videoCount),
                 eyebrow = "iOS Gallery"
-            ) {
-                CircleIconButton(
-                    icon = GalleryIcons.More,
-                    contentDescription = "More",
-                    onClick = { showMenu = true },
-                    tint = palette.primaryText,
-                    background = palette.groupedBackground,
-                    size = 32.dp
-                )
-            }
+            )
         }
 
         Box(modifier = Modifier.weight(1f)) {
@@ -142,8 +139,8 @@ fun LibraryScreen(
                 loading && items.isEmpty() -> LoadingState()
                 items.isEmpty() -> EmptyState(
                     icon = GalleryIcons.Camera,
-                    title = "No photos or videos",
-                    message = "Anything you capture or copy to this device will appear here automatically."
+                    title = "Sin fotos ni videos",
+                    message = "Todo lo que captures o copies a este dispositivo aparecerá aquí automáticamente."
                 )
                 else -> androidx.compose.runtime.CompositionLocalProvider(
                     LocalGridColumns provides gridColumns
@@ -186,7 +183,7 @@ fun LibraryScreen(
                 .padding(bottom = bottomBarHeight + 4.dp)
         ) {
             GlassSegmented(
-                options = listOf("Years", "Months", "All"),
+                options = listOf("Años", "Meses", "Todo"),
                 selectedIndex = mode,
                 onSelect = { mode = it }
             )
@@ -220,7 +217,7 @@ fun LibraryScreen(
             ) {
                 SelectionAction(
                     icon = GalleryIcons.Share,
-                    label = "Share",
+                    label = "Compartir",
                     enabled = selectedIds.isNotEmpty()
                 ) {
                     context.startActivity(FileOps.shareIntent(selectedItems))
@@ -228,21 +225,21 @@ fun LibraryScreen(
                 }
                 SelectionAction(
                     icon = GalleryIcons.Heart,
-                    label = "Favorite",
+                    label = "Favorito",
                     enabled = selectedIds.isNotEmpty()
                 ) {
                     vm.setFavorite(selectedIds, true)
-                    onMessage(if (selectedIds.size == 1) "Added to Favorites" else "Added to Favorites")
+                    onMessage(if (selectedIds.size == 1) "Añadido a Favoritos" else "Añadidos a Favoritos")
                     exitSelection()
                 }
                 SelectionAction(
                     icon = GalleryIcons.Plus,
-                    label = "Add to Album",
+                    label = "Añadir a álbum",
                     enabled = selectedIds.isNotEmpty()
                 ) { showAlbumPicker = true }
                 SelectionAction(
                     icon = GalleryIcons.Trash,
-                    label = "Delete",
+                    label = "Eliminar",
                     enabled = selectedIds.isNotEmpty(),
                     destructive = true
                 ) {
@@ -262,20 +259,20 @@ fun LibraryScreen(
         title = "iOS Gallery",
         actions = listOf(
             SheetAction(
-                if (favoritesOnly) "Show all photos" else "Show favorites only",
+                if (favoritesOnly) "Mostrar todas las fotos" else "Mostrar solo favoritos",
                 GalleryIcons.Heart
             ) { favoritesOnly = !favoritesOnly },
             SheetAction(
-                if (newestFirst) "Sort: oldest first" else "Sort: newest first",
+                if (newestFirst) "Orden: más antiguos primero" else "Orden: más recientes primero",
                 GalleryIcons.Restore
             ) { newestFirst = !newestFirst },
-            SheetAction("Customize appearance", GalleryIcons.Grid) { onOpenCustomize() },
-            SheetAction("Recently Deleted", GalleryIcons.Trash) { onOpenTrash() },
-            SheetAction("Refresh library", GalleryIcons.Restore) {
+            SheetAction("Personalizar apariencia", GalleryIcons.Grid) { onOpenCustomize() },
+            SheetAction("Eliminados recientemente", GalleryIcons.Trash) { onOpenTrash() },
+            SheetAction("Actualizar biblioteca", GalleryIcons.Restore) {
                 vm.refresh()
-                onMessage("Library refreshed")
+                onMessage("Biblioteca actualizada")
             },
-            SheetAction("About & privacy", GalleryIcons.Shield) { showAbout = true }
+            SheetAction("Acerca de y privacidad", GalleryIcons.Shield) { showAbout = true }
         ),
         onDismiss = { showMenu = false }
     )
@@ -284,9 +281,9 @@ fun LibraryScreen(
         visible = showAbout,
         title = "iOS Gallery",
         actions = listOf(
-            SheetAction("Fully offline · no internet permission", GalleryIcons.Shield) {},
-            SheetAction("No accounts, ads, trackers or cloud sync", GalleryIcons.Shield) {},
-            SheetAction("Your media never leaves this device", GalleryIcons.Shield) {}
+            SheetAction("Totalmente sin conexión · sin permiso de internet", GalleryIcons.Shield) {},
+            SheetAction("Sin cuentas, anuncios, rastreadores ni sincronización", GalleryIcons.Shield) {},
+            SheetAction("Tus archivos nunca salen de este dispositivo", GalleryIcons.Shield) {}
         ),
         onDismiss = { showAbout = false }
     )
@@ -299,7 +296,7 @@ fun LibraryScreen(
         onDismiss = { showAlbumPicker = false },
         onPick = { album ->
             vm.addToAlbum(album.id, selectedIds)
-            onMessage("Added to “${album.name}”")
+            onMessage("Añadido a “${album.name}”")
             showAlbumPicker = false
             exitSelection()
         },
@@ -312,16 +309,16 @@ fun LibraryScreen(
 
     if (showNewAlbum) {
         TextInputDialog(
-            title = "New Album",
+            title = "Nuevo álbum",
             initial = "",
-            placeholder = "Album name",
-            confirmLabel = "Create",
+            placeholder = "Nombre del álbum",
+            confirmLabel = "Crear",
             onDismiss = { showNewAlbum = false },
             onConfirm = { name ->
                 vm.createAlbum(name) { album ->
                     vm.addToAlbum(album.id, selectedIds)
                 }
-                onMessage("Created “$name”")
+                onMessage("Se creó “$name”")
                 showNewAlbum = false
                 exitSelection()
             }
@@ -354,21 +351,21 @@ private fun SelectionTopBar(
         ) {
             CircleIconButton(
                 icon = GalleryIcons.Close,
-                contentDescription = "Cancel selection",
+                contentDescription = "Cancelar selección",
                 onClick = onClose,
                 tint = palette.primaryText,
                 size = 38.dp,
                 iconSize = 17.dp
             )
             Text(
-                text = if (count == 1) "1 selected" else "${formatNumber(count)} selected",
+                text = if (count == 1) "1 seleccionado" else "${formatNumber(count)} seleccionados",
                 color = palette.primaryText,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).padding(horizontal = 4.dp)
             )
             Text(
-                text = "Select All",
+                text = "Seleccionar todo",
                 color = palette.accent,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,

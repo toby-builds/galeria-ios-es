@@ -75,12 +75,12 @@ fun AlbumsScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
         LargeTitleBar(
-            title = "Albums",
-            subtitle = "${formatCount(managedAlbums.size, "album")} · ${formatCount(deviceAlbums.size, "folder")}"
+            title = "Álbumes",
+            subtitle = "${formatCount(managedAlbums.size, "álbum", "álbumes")} · ${formatCount(deviceAlbums.size, "carpeta", "carpetas")}"
         ) {
             CircleIconButton(
                 icon = GalleryIcons.Plus,
-                contentDescription = "New album",
+                contentDescription = "Nuevo álbum",
                 onClick = { showNewAlbum = true },
                 tint = palette.accent,
                 background = palette.groupedBackground,
@@ -103,7 +103,7 @@ fun AlbumsScreen(
             if (managedAlbums.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        text = "My Albums",
+                        text = "Mis álbumes",
                         color = palette.primaryText,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -129,7 +129,7 @@ fun AlbumsScreen(
             if (deviceAlbums.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(
-                        text = "From Device",
+                        text = "Del dispositivo",
                         color = palette.primaryText,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -152,9 +152,9 @@ fun AlbumsScreen(
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     EmptyState(
                         icon = GalleryIcons.Albums,
-                        title = "No albums yet",
-                        message = "Folders on your device appear here automatically. You can also create your own albums.",
-                        actionLabel = "Create Album",
+                        title = "Aún no hay álbumes",
+                        message = "Las carpetas de tu dispositivo aparecen aquí solas. También puedes crear tus propios álbumes.",
+                        actionLabel = "Crear álbum",
                         onAction = { showNewAlbum = true },
                         modifier = Modifier.height(360.dp)
                     )
@@ -165,13 +165,13 @@ fun AlbumsScreen(
 
     if (showNewAlbum) {
         TextInputDialog(
-            title = "New Album",
+            title = "Nuevo álbum",
             initial = "",
-            placeholder = "Album name",
-            confirmLabel = "Create",
+            placeholder = "Nombre del álbum",
+            confirmLabel = "Crear",
             onDismiss = { showNewAlbum = false },
             onConfirm = { name ->
-                vm.createAlbum(name) { onMessage("Created “${it.name}”") }
+                vm.createAlbum(name) { onMessage("Se creó “${it.name}”") }
                 showNewAlbum = false
             }
         )
@@ -182,8 +182,8 @@ fun AlbumsScreen(
         visible = menuTarget != null,
         title = menuTarget?.name,
         actions = listOf(
-            SheetAction("Rename Album", GalleryIcons.Pencil) { renameAlbum = menuTarget },
-            SheetAction("Delete Album", GalleryIcons.Trash, destructive = true) {
+            SheetAction("Renombrar álbum", GalleryIcons.Pencil) { renameAlbum = menuTarget },
+            SheetAction("Eliminar álbum", GalleryIcons.Trash, destructive = true) {
                 confirmDelete = menuTarget
             }
         ),
@@ -193,10 +193,10 @@ fun AlbumsScreen(
     val renameTarget = renameAlbum
     if (renameTarget != null) {
         TextInputDialog(
-            title = "Rename Album",
+            title = "Renombrar álbum",
             initial = renameTarget.name,
-            placeholder = "Album name",
-            confirmLabel = "Save",
+            placeholder = "Nombre del álbum",
+            confirmLabel = "Guardar",
             onDismiss = { renameAlbum = null },
             onConfirm = { name ->
                 vm.renameAlbum(renameTarget.id, name)
@@ -208,14 +208,14 @@ fun AlbumsScreen(
     val deleteTarget = confirmDelete
     if (deleteTarget != null) {
         ConfirmDialog(
-            title = "Delete “${deleteTarget.name}”?",
-            message = "The album is removed from iOS Gallery. Your photos and videos stay on the device.",
-            confirmLabel = "Delete Album",
+            title = "¿Eliminar “${deleteTarget.name}”?",
+            message = "El álbum se quita de iOS Gallery. Tus fotos y videos siguen en el dispositivo.",
+            confirmLabel = "Eliminar álbum",
             destructive = true,
             onDismiss = { confirmDelete = null },
             onConfirm = {
                 vm.deleteAlbum(deleteTarget.id)
-                onMessage("Album deleted")
+                onMessage("Álbum eliminado")
                 confirmDelete = null
             }
         )
@@ -251,13 +251,13 @@ private fun RecentlyDeletedRow(count: Int, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = "Recently Deleted",
+                text = "Eliminados recientemente",
                 color = palette.primaryText,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = if (count == 0) "Empty" else formatCount(count, "item"),
+                text = if (count == 0) "Vacío" else formatCount(count, "elemento", "elementos"),
                 color = palette.secondaryText,
                 fontSize = 12.sp
             )
@@ -344,7 +344,7 @@ fun AlbumCard(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = formatCount(count, "item"),
+                text = formatCount(count, "elemento", "elementos"),
                 color = palette.secondaryText,
                 fontSize = 11.5.sp
             )
@@ -386,14 +386,14 @@ fun AlbumDetailScreen(
             if (albumId != null) {
                 CircleIconButton(
                     icon = GalleryIcons.More,
-                    contentDescription = "Album options",
+                    contentDescription = "Opciones del álbum",
                     onClick = { showMenu = true },
                     tint = palette.primaryText,
                     size = 36.dp
                 )
             } else {
                 Text(
-                    text = formatCount(items.size, "item"),
+                    text = formatCount(items.size, "elemento", "elementos"),
                     color = palette.secondaryText,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(end = 10.dp)
@@ -405,11 +405,11 @@ fun AlbumDetailScreen(
             if (items.isEmpty()) {
                 EmptyState(
                     icon = GalleryIcons.Albums,
-                    title = "Nothing here yet",
+                    title = "Aquí todavía no hay nada",
                     message = if (albumId != null)
-                        "Add photos from your library to fill this album."
-                    else "This folder is empty.",
-                    actionLabel = if (albumId != null) "Add Photos" else null,
+                        "Agrega fotos de tu biblioteca para llenar este álbum."
+                    else "Esta carpeta está vacía.",
+                    actionLabel = if (albumId != null) "Agregar fotos" else null,
                     onAction = if (albumId != null) {
                         { picking = true; pickerSelection = emptySet() }
                     } else null
@@ -439,22 +439,22 @@ fun AlbumDetailScreen(
         visible = showMenu,
         title = managedAlbum?.name,
         actions = listOf(
-            SheetAction("Add Photos", GalleryIcons.Plus) {
+            SheetAction("Agregar fotos", GalleryIcons.Plus) {
                 picking = true
                 pickerSelection = emptySet()
             },
-            SheetAction("Rename Album", GalleryIcons.Pencil) { showRename = true },
-            SheetAction("Delete Album", GalleryIcons.Trash, destructive = true) { showDelete = true }
+            SheetAction("Renombrar álbum", GalleryIcons.Pencil) { showRename = true },
+            SheetAction("Eliminar álbum", GalleryIcons.Trash, destructive = true) { showDelete = true }
         ),
         onDismiss = { showMenu = false }
     )
 
     if (showRename && managedAlbum != null) {
         TextInputDialog(
-            title = "Rename Album",
+            title = "Renombrar álbum",
             initial = managedAlbum.name,
-            placeholder = "Album name",
-            confirmLabel = "Save",
+            placeholder = "Nombre del álbum",
+            confirmLabel = "Guardar",
             onDismiss = { showRename = false },
             onConfirm = { name ->
                 vm.renameAlbum(managedAlbum.id, name)
@@ -465,15 +465,15 @@ fun AlbumDetailScreen(
 
     if (showDelete && managedAlbum != null) {
         ConfirmDialog(
-            title = "Delete “${managedAlbum.name}”?",
-            message = "The album is removed. Your photos and videos stay on the device.",
-            confirmLabel = "Delete Album",
+            title = "¿Eliminar “${managedAlbum.name}”?",
+            message = "El álbum se quita. Tus fotos y videos siguen en el dispositivo.",
+            confirmLabel = "Eliminar álbum",
             destructive = true,
             onDismiss = { showDelete = false },
             onConfirm = {
                 vm.deleteAlbum(managedAlbum.id)
                 showDelete = false
-                onMessage("Album deleted")
+                onMessage("Álbum eliminado")
                 onBack()
             }
         )
@@ -482,9 +482,9 @@ fun AlbumDetailScreen(
     val target = removeTarget
     if (target != null && albumId != null) {
         ConfirmDialog(
-            title = "Remove from Album?",
-            message = "“${target.name}” is removed from this album. The original file stays on your device.",
-            confirmLabel = "Remove",
+            title = "¿Quitar del álbum?",
+            message = "“${target.name}” se quita de este álbum. El archivo original sigue en tu dispositivo.",
+            confirmLabel = "Quitar",
             destructive = true,
             onDismiss = { removeTarget = null },
             onConfirm = {
@@ -510,7 +510,7 @@ fun AlbumDetailScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Cancel",
+                        text = "Cancelar",
                         color = palette.accent,
                         fontSize = 15.sp,
                         modifier = Modifier
@@ -519,7 +519,7 @@ fun AlbumDetailScreen(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                     Text(
-                        text = "Add Photos",
+                        text = "Agregar fotos",
                         color = palette.primaryText,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -527,7 +527,7 @@ fun AlbumDetailScreen(
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                     Text(
-                        text = if (pickerSelection.isEmpty()) "Add" else "Add (${pickerSelection.size})",
+                        text = if (pickerSelection.isEmpty()) "Agregar" else "Agregar (${pickerSelection.size})",
                         color = if (pickerSelection.isEmpty()) palette.tertiaryText else palette.accent,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -535,7 +535,7 @@ fun AlbumDetailScreen(
                             .clip(RoundedCornerShape(8.dp))
                             .combinedClickable(enabled = pickerSelection.isNotEmpty()) {
                                 vm.addToAlbum(albumId, pickerSelection)
-                                onMessage("Added to album")
+                                onMessage("Agregado al álbum")
                                 picking = false
                             }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
@@ -579,10 +579,10 @@ fun AlbumPickerSheet(
     if (!visible) return
     GalleryActionSheet(
         visible = true,
-        title = if (selectionCount == 1) "Add 1 item to" else "Add $selectionCount items to",
+        title = if (selectionCount == 1) "Agregar 1 elemento a" else "Agregar $selectionCount elementos a",
         actions = albums.map { album ->
             SheetAction(album.name, GalleryIcons.Folder) { onPick(album) }
-        } + SheetAction("New Album…", GalleryIcons.Plus) { onCreateNew() },
+        } + SheetAction("Nuevo álbum…", GalleryIcons.Plus) { onCreateNew() },
         onDismiss = onDismiss
     )
 }
@@ -632,7 +632,7 @@ fun TextInputDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = palette.accent) }
+            TextButton(onClick = onDismiss) { Text("Cancelar", color = palette.accent) }
         }
     )
 }
@@ -667,7 +667,7 @@ fun ConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = palette.accent) }
+            TextButton(onClick = onDismiss) { Text("Cancelar", color = palette.accent) }
         }
     )
 }

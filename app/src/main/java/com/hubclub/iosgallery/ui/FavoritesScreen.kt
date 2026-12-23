@@ -29,16 +29,16 @@ fun FavoritesScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
         LargeTitleBar(
-            title = "Favorites",
-            subtitle = if (favoriteItems.isEmpty()) "Nothing yet"
-            else formatCount(favoriteItems.size, "item")
+            title = "Favoritos",
+            subtitle = if (favoriteItems.isEmpty()) "Todavía nada"
+            else formatCount(favoriteItems.size, "elemento", "elementos")
         )
         Box(modifier = Modifier.weight(1f)) {
             if (favoriteItems.isEmpty()) {
                 EmptyState(
                     icon = GalleryIcons.Heart,
-                    title = "No Favorites",
-                    message = "Tap the heart on any photo or video and it will show up here."
+                    title = "Sin favoritos",
+                    message = "Toca el corazón en cualquier foto o video y aparecerá aquí."
                 )
             } else {
                 MediaGrid(

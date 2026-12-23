@@ -78,7 +78,7 @@ fun SearchScreen(
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Search",
+                text = "Buscar",
                 color = palette.primaryText,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
@@ -88,7 +88,7 @@ fun SearchScreen(
             GallerySearchField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = "Photos, videos, albums"
+                placeholder = "Fotos, videos, álbumes"
             )
             Spacer(Modifier.height(12.dp))
         }
@@ -97,8 +97,8 @@ fun SearchScreen(
             trimmed.isEmpty() -> SearchHint()
             !hasAlbumHits && matchingItems.isEmpty() -> EmptyState(
                 icon = GalleryIcons.Search,
-                title = "No Results",
-                message = "Nothing on this device matches “$trimmed”.\nSearch works on file names and album names, fully offline."
+                title = "Sin resultados",
+                message = "Nada en este dispositivo coincide con “$trimmed”.\nLa búsqueda funciona con nombres de archivo y de álbum, sin conexión."
             )
 
             else -> {
@@ -106,13 +106,13 @@ fun SearchScreen(
                     if (hasAlbumHits) {
                         LazyColumn(modifier = Modifier.fillMaxWidth()) {
                             item {
-                                SectionTitle("Albums", formatCount(matchingDeviceAlbums.size + matchingManagedAlbums.size, "result"))
+                                SectionTitle("Álbumes", formatCount(matchingDeviceAlbums.size + matchingManagedAlbums.size, "resultado", "resultados"))
                             }
                             items(count = matchingManagedAlbums.size) { index ->
                                 val album = matchingManagedAlbums[index]
                                 AlbumResultRow(
                                     name = album.name,
-                                    subtitle = "My Album · ${formatCount(album.itemIds.size, "item")}",
+                                    subtitle = "Mi álbum · ${formatCount(album.itemIds.size, "elemento", "elementos")}",
                                     onClick = { onOpenManagedAlbum(album) }
                                 )
                             }
@@ -120,7 +120,7 @@ fun SearchScreen(
                                 val album = matchingDeviceAlbums[index]
                                 AlbumResultRow(
                                     name = album.name,
-                                    subtitle = "Folder · ${formatCount(album.count, "item")}",
+                                    subtitle = "Carpeta · ${formatCount(album.count, "elemento", "elementos")}",
                                     onClick = { onOpenDeviceAlbum(album) }
                                 )
                             }
@@ -134,14 +134,14 @@ fun SearchScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Photos & Videos",
+                                text = "Fotos y videos",
                                 color = palette.primaryText,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = formatCount(matchingItems.size, "item"),
+                                text = formatCount(matchingItems.size, "elemento", "elementos"),
                                 color = palette.secondaryText,
                                 fontSize = 13.sp
                             )
@@ -199,14 +199,14 @@ private fun SearchHint() {
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Find anything, offline",
+            text = "Encuentra lo que sea, sin conexión",
             color = palette.primaryText,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Type a file name or an album name. iOS Gallery searches the media already on this device — nothing is sent anywhere.",
+            text = "Escribe el nombre de un archivo o de un álbum. iOS Gallery busca en los archivos que ya están en este dispositivo: nada se envía a ningún lado.",
             color = palette.secondaryText,
             fontSize = 13.sp,
             lineHeight = 19.sp,

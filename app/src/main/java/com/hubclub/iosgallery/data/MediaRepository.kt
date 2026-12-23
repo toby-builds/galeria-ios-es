@@ -64,7 +64,7 @@ class MediaRepository(private val context: Context) {
                     MediaItem(
                         id = id,
                         uri = ContentUris.withAppendedId(collection, id),
-                        name = if (nameCol >= 0) cursor.getString(nameCol) ?: "Photo" else "Photo",
+                        name = if (nameCol >= 0) cursor.getString(nameCol) ?: "Foto" else "Foto",
                         mimeType = if (mimeCol >= 0) cursor.getString(mimeCol) ?: "image/*" else "image/*",
                         isVideo = false,
                         dateMillis = if (taken > 0) taken else added * 1000L,
@@ -73,7 +73,7 @@ class MediaRepository(private val context: Context) {
                         height = if (heightCol >= 0) cursor.getInt(heightCol) else 0,
                         bucketId = if (bucketIdCol >= 0) cursor.getLong(bucketIdCol) else 0L,
                         bucketName = (if (bucketNameCol >= 0) cursor.getString(bucketNameCol) else null)
-                            ?: "Internal storage",
+                            ?: "Almacenamiento interno",
                         durationMs = 0L
                     )
                 )
@@ -134,7 +134,7 @@ class MediaRepository(private val context: Context) {
                         height = if (heightCol >= 0) cursor.getInt(heightCol) else 0,
                         bucketId = if (bucketIdCol >= 0) cursor.getLong(bucketIdCol) else 0L,
                         bucketName = (if (bucketNameCol >= 0) cursor.getString(bucketNameCol) else null)
-                            ?: "Internal storage",
+                            ?: "Almacenamiento interno",
                         durationMs = if (durationCol >= 0) cursor.getLong(durationCol) else 0L
                     )
                 )
@@ -152,7 +152,7 @@ class MediaRepository(private val context: Context) {
         return grouped.map { (bucketId, list) ->
             DeviceAlbum(
                 bucketId = bucketId,
-                name = list.firstOrNull()?.bucketName ?: "Album",
+                name = list.firstOrNull()?.bucketName ?: "Álbum",
                 cover = list.firstOrNull(),
                 count = list.size,
                 items = list

@@ -56,9 +56,9 @@ data class GlassTokens(
 )
 
 private val LightPalette = GalleryPalette(
-    background = Color(0xFFF4F6FB),
-    backgroundDeep = Color(0xFFE8ECF6),
-    groupedBackground = Color(0x66FFFFFF),
+    background = Color(0xFFF2F2F7),
+    backgroundDeep = Color(0xFFF2F2F7),
+    groupedBackground = Color(0xFFF2F2F7),
     card = Color(0xFFFFFFFF),
     primaryText = Color(0xFF11131A),
     secondaryText = Color(0xFF6B6F7B),
@@ -67,17 +67,17 @@ private val LightPalette = GalleryPalette(
     accent = Color(0xFF0A84FF),
     accentSoft = Color(0x1F0A84FF),
     favorite = Color(0xFFFF375F),
-    barBackground = Color(0xCCFFFFFF),
+    barBackground = Color(0xFFFFFFFF),
     barText = Color(0xFF11131A),
     scrim = Color(0x59000000),
     isDark = false
 )
 
 private val DarkPalette = GalleryPalette(
-    background = Color(0xFF0A0A0C),
+    background = Color(0xFF000000),
     backgroundDeep = Color(0xFF000000),
-    groupedBackground = Color(0x14FFFFFF),
-    card = Color(0xFF17171B),
+    groupedBackground = Color(0xFF1C1C1E),
+    card = Color(0xFF1C1C1E),
     primaryText = Color(0xFFFFFFFF),
     secondaryText = Color(0xFF9C9CA6),
     tertiaryText = Color(0xFF6C6C78),
@@ -85,38 +85,37 @@ private val DarkPalette = GalleryPalette(
     accent = Color(0xFF4DA3FF),
     accentSoft = Color(0x334DA3FF),
     favorite = Color(0xFFFF375F),
-    barBackground = Color(0xCC17171B),
+    barBackground = Color(0xFF1C1C1E),
     barText = Color(0xFFFFFFFF),
     scrim = Color(0x99000000),
     isDark = true
 )
 
-// Reference recipe: linear-gradient(135deg, white .38, white .10),
-// border 1px white .48, inset 0 1px 1px white .6, shadow 0 8 24 black .13
+// Flat surfaces: one solid colour per panel — no gradient, no border, no sheen.
 private val LightGlass = GlassTokens(
-    fillTop = Color(0x61FFFFFF),
-    fillBottom = Color(0x1AFFFFFF),
-    borderTop = Color(0x7AFFFFFF),
-    borderBottom = Color(0x7AFFFFFF),
-    sheen = Color(0x1FFFFFFF),
+    fillTop = Color(0xFFFFFFFF),
+    fillBottom = Color(0xFFFFFFFF),
+    borderTop = Color(0x00000000),
+    borderBottom = Color(0x00000000),
+    sheen = Color(0x00000000),
     shadow = Color(0xFF000000),
-    highlight = Color(0x99FFFFFF),
-    tintedFill = Color(0x330A84FF),
-    scrimStart = Color(0x00F4F6FB),
-    scrimEnd = Color(0xE6F4F6FB)
+    highlight = Color(0x00000000),
+    tintedFill = Color(0xFFEAF2FF),
+    scrimStart = Color(0xFFF2F2F7),
+    scrimEnd = Color(0xFFF2F2F7)
 )
 
 private val DarkGlass = GlassTokens(
-    fillTop = Color(0x2EFFFFFF),
-    fillBottom = Color(0x0DFFFFFF),
-    borderTop = Color(0x3DFFFFFF),
-    borderBottom = Color(0x3DFFFFFF),
-    sheen = Color(0x14FFFFFF),
+    fillTop = Color(0xFF1C1C1E),
+    fillBottom = Color(0xFF1C1C1E),
+    borderTop = Color(0x00000000),
+    borderBottom = Color(0x00000000),
+    sheen = Color(0x00000000),
     shadow = Color(0xFF000000),
-    highlight = Color(0x4DFFFFFF),
-    tintedFill = Color(0x334DA3FF),
-    scrimStart = Color(0x000A0A0C),
-    scrimEnd = Color(0xF20A0A0C)
+    highlight = Color(0x00000000),
+    tintedFill = Color(0xFF232B3A),
+    scrimStart = Color(0xFF000000),
+    scrimEnd = Color(0xFF000000)
 )
 
 /** Scales the alpha of every glass layer, so the panels can be made clearer or more solid. */

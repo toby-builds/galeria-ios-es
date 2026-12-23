@@ -59,10 +59,10 @@ fun TrashScreen(
     var confirmDelete by remember { mutableStateOf<TrashEntry?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
-        DetailTopBar(title = "Recently Deleted", onBack = onBack) {
+        DetailTopBar(title = "Eliminados recientemente", onBack = onBack) {
             if (entries.isNotEmpty()) {
                 Text(
-                    text = "Empty",
+                    text = "Vaciar",
                     color = Color(0xFFFF3B30),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
@@ -77,13 +77,13 @@ fun TrashScreen(
         if (entries.isEmpty()) {
             EmptyState(
                 icon = GalleryIcons.Trash,
-                title = "Nothing Deleted",
-                message = "Photos you delete move here first, so you can always put them back. Items are removed automatically after 30 days."
+                title = "Nada eliminado",
+                message = "Las fotos que elimines vienen primero aquí, así siempre puedes devolverlas. Los elementos se borran solos a los 30 días."
             )
         } else {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "Items here stay on this device for 30 days. Tap one to restore it or delete it permanently.",
+                    text = "Los elementos de aquí se quedan en este dispositivo 30 días. Toca uno para restaurarlo o borrarlo definitivamente.",
                     color = palette.secondaryText,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
@@ -113,16 +113,16 @@ fun TrashScreen(
     val current = selected
     GalleryActionSheet(
         visible = current != null,
-        title = current?.let { "${it.name} · ${formatSize(it.sizeBytes)} · deleted ${formatDate(it.deletedAt)}" },
+        title = current?.let { "${it.name} · ${formatSize(it.sizeBytes)} · eliminado ${formatDate(it.deletedAt)}" },
         actions = listOf(
-            SheetAction("Restore", GalleryIcons.Restore) {
+            SheetAction("Restaurar", GalleryIcons.Restore) {
                 current?.let { entry ->
                     vm.restoreFromTrash(entry) { ok ->
-                        onMessage(if (ok) "Restored to your library" else "Couldn't restore that item")
+                        onMessage(if (ok) "Restaurado a tu biblioteca" else "No se pudo restaurar ese elemento")
                     }
                 }
             },
-            SheetAction("Delete Permanently", GalleryIcons.Trash, destructive = true) {
+            SheetAction("Eliminar definitivamente", GalleryIcons.Trash, destructive = true) {
                 confirmDelete = current
             }
         ),
@@ -132,13 +132,13 @@ fun TrashScreen(
     val deleteTarget = confirmDelete
     if (deleteTarget != null) {
         ConfirmDialog(
-            title = "Delete Permanently?",
-            message = "“${deleteTarget.name}” will be removed from this device for good. This can't be undone.",
-            confirmLabel = "Delete",
+            title = "¿Eliminar definitivamente?",
+            message = "“${deleteTarget.name}” se quitará de este dispositivo para siempre. No se puede deshacer.",
+            confirmLabel = "Eliminar",
             destructive = true,
             onDismiss = { confirmDelete = null },
             onConfirm = {
-                vm.deletePermanently(listOf(deleteTarget)) { onMessage("Deleted permanently") }
+                vm.deletePermanently(listOf(deleteTarget)) { onMessage("Eliminado definitivamente") }
                 confirmDelete = null
             }
         )
@@ -146,13 +146,13 @@ fun TrashScreen(
 
     if (confirmEmpty) {
         ConfirmDialog(
-            title = "Empty Recently Deleted?",
-            message = "All ${formatCount(entries.size, "item")} here will be removed from this device for good. This can't be undone.",
-            confirmLabel = "Delete All",
+            title = "¿Vaciar Eliminados recientemente?",
+            message = "Los ${formatCount(entries.size, "elemento", "elementos")} de aquí se quitarán de este dispositivo para siempre. No se puede deshacer.",
+            confirmLabel = "Eliminar todo",
             destructive = true,
             onDismiss = { confirmEmpty = false },
             onConfirm = {
-                vm.deletePermanently(entries) { onMessage("Recently Deleted is empty") }
+                vm.deletePermanently(entries) { onMessage("Eliminados recientemente está vacío") }
                 confirmEmpty = false
             }
         )

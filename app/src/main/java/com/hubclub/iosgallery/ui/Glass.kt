@@ -110,22 +110,10 @@ fun GlassPanel(
                 spotColor = glass.shadow.copy(alpha = 0.13f)
             )
             .clip(shape)
-            // 135deg: 38 % white at the top-left, 10 % at the bottom-right
-            .background(Brush.linearGradient(listOf(glass.fillTop, glass.fillBottom)))
+            // one flat colour, no gradient and no rim
+            .background(glass.fillTop)
             .then(if (tint != null) Modifier.background(tint) else Modifier)
-            .border(width = 1.dp, color = glass.borderTop, shape = shape)
     ) {
-        // inset 0 1px 1px rgba(255,255,255,.6) — bright lip along the top edge
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to glass.highlight,
-                        0.06f to Color.Transparent
-                    )
-                )
-        )
         Box(modifier = Modifier.padding(contentPadding), content = content)
     }
 }
@@ -168,12 +156,10 @@ fun GlassChip(
     modifier: Modifier = Modifier,
     tint: Color = Color.White
 ) {
-    val glass = GalleryTheme.glass
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black.copy(alpha = 0.28f))
-            .border(0.7.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.55f))
             .padding(horizontal = 5.dp, vertical = 2.dp)
     ) {
         androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
@@ -198,48 +184,11 @@ fun GlassChip(
     }
 }
 
-/** Soft ambient light behind the content, so the glass has something to refract. */
+/** Plain flat backdrop — no gradients, no blurred blobs. */
 @Composable
 fun AmbientBackdrop(modifier: Modifier = Modifier) {
     val palette = GalleryTheme.palette
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(palette.background, palette.backgroundDeep)
-                )
-            )
-    ) {
-        Box(
-            Modifier
-                .size(320.dp)
-                .offset(x = (-90).dp, y = (-60).dp)
-                .blur(90.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            palette.accent.copy(alpha = if (palette.isDark) 0.22f else 0.18f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
-        Box(
-            Modifier
-                .size(280.dp)
-                .offset(x = 220.dp, y = 120.dp)
-                .blur(90.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            Color(0xFFAF52DE).copy(alpha = if (palette.isDark) 0.20f else 0.14f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
-    }
+    Box(modifier.fillMaxSize().background(palette.background))
 }
 
 // --------------------------------------------------------------------- the mark
@@ -367,21 +316,6 @@ fun LaunchAnimation(onFinished: () -> Unit) {
             .graphicsLayer { alpha = fade.value },
         contentAlignment = Alignment.Center
     ) {
-        // soft light behind the mark
-        Box(
-            Modifier
-                .size(260.dp)
-                .blur(70.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            palette.accent.copy(alpha = 0.30f),
-                            Color(0xFFAF52DE).copy(alpha = 0.16f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
         Box(
             modifier = Modifier
                 .size(104.dp)
@@ -393,25 +327,6 @@ fun LaunchAnimation(onFinished: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             FlowerMark(size = 104.dp, animated = true)
-            // specular highlight sweeping across the glass
-            Box(
-                modifier = Modifier
-                    .width(26.dp)
-                    .height(170.dp)
-                    .graphicsLayer {
-                        translationX = sweep.value * 110f
-                        rotationZ = 16f
-                    }
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Transparent,
-                                Color.White.copy(alpha = 0.5f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
         }
         Column(
             modifier = Modifier
@@ -432,7 +347,7 @@ fun LaunchAnimation(onFinished: () -> Unit) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Photos, privately",
+                text = "Fotos, en privado",
                 color = palette.secondaryText,
                 fontSize = 12.sp
             )

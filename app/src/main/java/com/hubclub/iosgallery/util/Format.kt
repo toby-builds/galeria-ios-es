@@ -9,9 +9,11 @@ import java.util.concurrent.TimeUnit
 
 data class DateGroup(val label: String, val items: List<MediaItem>)
 
-private val dayFormat = SimpleDateFormat("d MMMM yyyy", Locale.getDefault())
-private val yearFormat = SimpleDateFormat("d MMMM yyyy", Locale.getDefault())
-private val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
+/** The whole app is in Spanish, so dates are formatted in Spanish whatever the phone says. */
+private val Spanish = Locale.forLanguageTag("es-ES")
+private val dayFormat = SimpleDateFormat("d MMMM yyyy", Spanish)
+private val yearFormat = SimpleDateFormat("d MMMM yyyy", Spanish)
+private val timeFormat = SimpleDateFormat("h:mm a", Spanish)
 
 /** Groups items into Today / Yesterday / "12 March 2025" sections. */
 fun groupByDate(items: List<MediaItem>): List<DateGroup> {
@@ -22,8 +24,8 @@ fun groupByDate(items: List<MediaItem>): List<DateGroup> {
     for (item in items) {
         val day = startOfDay(item.dateMillis)
         val label = when {
-            day == today -> "Today"
-            day == yesterday -> "Yesterday"
+            day == today -> "Hoy"
+            day == yesterday -> "Ayer"
             else -> yearFormat.format(Date(item.dateMillis))
         }
         groups.getOrPut(label) { mutableListOf() }.add(item)
@@ -44,7 +46,7 @@ private fun startOfDay(millis: Long): Long {
 /** Groups items by an arbitrary SimpleDateFormat pattern, e.g. "yyyy" or "MMMM yyyy". */
 fun groupByPattern(items: List<MediaItem>, pattern: String): List<DateGroup> {
     if (items.isEmpty()) return emptyList()
-    val format = SimpleDateFormat(pattern, Locale.getDefault())
+    val format = SimpleDateFormat(pattern, Spanish)
     val groups = LinkedHashMap<String, MutableList<MediaItem>>()
     for (item in items) {
         groups.getOrPut(format.format(Date(item.dateMillis))) { mutableListOf() }.add(item)
@@ -55,7 +57,7 @@ fun groupByPattern(items: List<MediaItem>, pattern: String): List<DateGroup> {
 fun formatDate(millis: Long): String = dayFormat.format(Date(millis))
 
 fun formatDateTime(millis: Long): String =
-    "${dayFormat.format(Date(millis))} at ${timeFormat.format(Date(millis))}"
+    "${dayFormat.format(Date(millis))} a las ${timeFormat.format(Date(millis))}"
 
 fun formatSize(bytes: Long): String {
     if (bytes <= 0) return "—"

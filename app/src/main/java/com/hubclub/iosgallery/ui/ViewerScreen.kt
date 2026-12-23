@@ -139,10 +139,10 @@ fun ViewerScreen(
             scope.launch {
                 FileOps.deleteNow(context, listOf(uri))
                 vm.refresh()
-                onMessage("Moved")
+                onMessage("Movido")
             }
         } else {
-            onMessage("Copied — the original was kept")
+            onMessage("Copiado: el original se mantuvo")
         }
     }
 
@@ -161,32 +161,32 @@ fun ViewerScreen(
             }
             val dir = DocumentFile.fromTreeUri(context, treeUri)
             if (dir == null || !dir.canWrite()) {
-                onMessage("That folder can't be written to")
+                onMessage("No se puede escribir en esa carpeta")
                 return@launch
             }
             val copied = FileOps.copyInto(context, job.first, dir)
             if (copied == null) {
-                onMessage("Couldn't copy that item")
+                onMessage("No se pudo copiar ese elemento")
                 return@launch
             }
             if (job.second) {
                 val deleted = FileOps.deleteNow(context, listOf(job.first.uri))
                 if (deleted > 0) {
                     vm.refresh()
-                    onMessage("Moved")
+                    onMessage("Movido")
                 } else {
                     val sender = FileOps.deleteConsent(context, listOf(job.first.uri))
                     if (sender != null) {
                         moveUri = job.first.uri
                         runCatching {
                             moveConsent.launch(IntentSenderRequest.Builder(sender).build())
-                        }.onFailure { onMessage("Copied — the original was kept") }
+                        }.onFailure { onMessage("Copiado: el original se mantuvo") }
                     } else {
-                        onMessage("Copied — the original was kept")
+                        onMessage("Copiado: el original se mantuvo")
                     }
                 }
             } else {
-                onMessage("Copied to the chosen folder")
+                onMessage("Copiado a la carpeta elegida")
             }
         }
     }
@@ -246,27 +246,13 @@ fun ViewerScreen(
                             spotColor = Color.Black.copy(alpha = 0.35f)
                         )
                         .clip(RoundedCornerShape(30.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color(0xFFF8F8FB).copy(alpha = 0.95f),
-                                    Color(0xFFE8E8EE).copy(alpha = 0.88f)
-                                )
-                            )
-                        )
-                        .border(
-                            width = 1.dp,
-                            brush = Brush.verticalGradient(
-                                listOf(Color.White, Color.White.copy(alpha = 0.55f))
-                            ),
-                            shape = RoundedCornerShape(30.dp)
-                        )
+                        .background(Color(0xFFF8F8FB))
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ViewerCircleButton(
                         icon = GalleryIcons.Back,
-                        contentDescription = "Close",
+                        contentDescription = "Cerrar",
                         onClick = onClose
                     )
                     Column(
@@ -285,20 +271,20 @@ fun ViewerScreen(
                         )
                         Text(
                             text = if (request.items.size > 1)
-                                "${pagerState.currentPage + 1} of ${request.items.size}"
-                            else if (current.isVideo) "Video" else "Photo",
+                                "${pagerState.currentPage + 1} de ${request.items.size}"
+                            else if (current.isVideo) "Video" else "Foto",
                             color = Color(0xFF8A8A90),
                             fontSize = 12.sp
                         )
                     }
                     ViewerCircleButton(
                         icon = if (isFavorite) GalleryIcons.HeartFilled else GalleryIcons.Heart,
-                        contentDescription = "Favorite",
+                        contentDescription = "Favorito",
                         onClick = {
                             vm.toggleFavorite(current.id)
                             onMessage(
-                                if (isFavorite) "Removed from Favorites"
-                                else "Added to Favorites"
+                                if (isFavorite) "Quitado de Favoritos"
+                                else "Añadido a Favoritos"
                             )
                         },
                         tint = if (isFavorite) Color(0xFFFF375F) else Color.White
@@ -306,7 +292,7 @@ fun ViewerScreen(
                     Spacer(Modifier.width(8.dp))
                     ViewerCircleButton(
                         icon = GalleryIcons.More,
-                        contentDescription = "More",
+                        contentDescription = "Más",
                         onClick = { showMenu = true }
                     )
                 }
@@ -338,39 +324,22 @@ fun ViewerScreen(
                             spotColor = Color.Black.copy(alpha = 0.5f)
                         )
                         .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color(0xFF3B3B42).copy(alpha = 0.92f),
-                                    Color(0xFF15151A).copy(alpha = 0.95f)
-                                )
-                            )
-                        )
-                        .border(
-                            width = 1.dp,
-                            brush = Brush.verticalGradient(
-                                listOf(
-                                    Color.White.copy(alpha = 0.32f),
-                                    Color.White.copy(alpha = 0.06f)
-                                )
-                            ),
-                            shape = RoundedCornerShape(28.dp)
-                        ),
+                        .background(Color(0xFF26262C)),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ViewerAction(GalleryIcons.Share, "Share") {
+                    ViewerAction(GalleryIcons.Share, "Compartir") {
                         context.startActivity(FileOps.shareIntent(listOf(current)))
                     }
                     ViewerAction(
                         icon = if (isFavorite) GalleryIcons.HeartFilled else GalleryIcons.Heart,
-                        label = if (isFavorite) "Favorited" else "Favorite",
+                        label = if (isFavorite) "En favoritos" else "Favorito",
                         tint = if (isFavorite) Color(0xFFFF375F) else null
                     ) {
                         vm.toggleFavorite(current.id)
                     }
-                    ViewerAction(GalleryIcons.Info, "Details") { showInfo = true }
-                    ViewerAction(GalleryIcons.Trash, "Delete", destructive = true) {
+                    ViewerAction(GalleryIcons.Info, "Detalles") { showInfo = true }
+                    ViewerAction(GalleryIcons.Trash, "Eliminar", destructive = true) {
                         trash(listOf(current))
                         onClose()
                     }
@@ -383,20 +352,20 @@ fun ViewerScreen(
         visible = showMenu,
         title = current.name,
         actions = listOf(
-            SheetAction("Share", GalleryIcons.Share) {
+            SheetAction("Compartir", GalleryIcons.Share) {
                 context.startActivity(FileOps.shareIntent(listOf(current)))
             },
-            SheetAction("Copy to Folder…", GalleryIcons.Copy) {
+            SheetAction("Copiar a carpeta…", GalleryIcons.Copy) {
                 pendingCopy = current to false
                 folderPicker.launch(null)
             },
-            SheetAction("Move to Folder…", GalleryIcons.Move) {
+            SheetAction("Mover a carpeta…", GalleryIcons.Move) {
                 pendingCopy = current to true
                 folderPicker.launch(null)
             },
-            SheetAction("Rename", GalleryIcons.Pencil) { showRename = true },
-            SheetAction("Details", GalleryIcons.Info) { showInfo = true },
-            SheetAction("Delete", GalleryIcons.Trash, destructive = true) {
+            SheetAction("Renombrar", GalleryIcons.Pencil) { showRename = true },
+            SheetAction("Detalles", GalleryIcons.Info) { showInfo = true },
+            SheetAction("Eliminar", GalleryIcons.Trash, destructive = true) {
                 trash(listOf(current))
                 onClose()
             }
@@ -406,14 +375,14 @@ fun ViewerScreen(
 
     if (showRename) {
         TextInputDialog(
-            title = "Rename",
+            title = "Renombrar",
             initial = current.name,
-            placeholder = "File name",
-            confirmLabel = "Save",
+            placeholder = "Nombre del archivo",
+            confirmLabel = "Guardar",
             onDismiss = { showRename = false },
             onConfirm = { name ->
                 vm.renameMedia(current, name) { ok ->
-                    onMessage(if (ok) "Renamed" else "Android didn't allow renaming this file")
+                    onMessage(if (ok) "Renombrado" else "Android no permitió renombrar este archivo")
                 }
                 showRename = false
             }
@@ -635,15 +604,15 @@ private fun InfoSheet(item: MediaItem, onDismiss: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             Hairline()
             Spacer(Modifier.height(10.dp))
-            InfoRow("File name", item.name)
-            InfoRow("Type", if (item.isVideo) "Video · ${item.mimeType}" else "Photo · ${item.mimeType}")
-            InfoRow("Date", formatDateTime(item.dateMillis))
-            InfoRow("Resolution", formatResolution(item.width, item.height))
-            InfoRow("Size", formatSize(item.sizeBytes))
+            InfoRow("Nombre del archivo", item.name)
+            InfoRow("Tipo", if (item.isVideo) "Video · ${item.mimeType}" else "Foto · ${item.mimeType}")
+            InfoRow("Fecha", formatDateTime(item.dateMillis))
+            InfoRow("Resolución", formatResolution(item.width, item.height))
+            InfoRow("Tamaño", formatSize(item.sizeBytes))
             if (item.isVideo) {
-                InfoRow("Duration", formatDuration(item.durationMs))
+                InfoRow("Duración", formatDuration(item.durationMs))
             }
-            InfoRow("Folder", item.bucketName)
+            InfoRow("Carpeta", item.bucketName)
             Spacer(Modifier.height(10.dp))
             Hairline()
             Spacer(Modifier.height(12.dp))
@@ -656,7 +625,7 @@ private fun InfoSheet(item: MediaItem, onDismiss: () -> Unit) {
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "Stored on this device only",
+                    text = "Guardado solo en este dispositivo",
                     color = palette.secondaryText,
                     fontSize = 11.sp
                 )

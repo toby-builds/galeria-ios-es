@@ -37,7 +37,7 @@ data class ManagedAlbum(
     val createdAt: Long
 )
 
-/** An item parked in the app-managed "Recently Deleted" area. */
+/** An item parked in the app-managed "Eliminados recientemente" area. */
 data class TrashEntry(
     val id: String,
     val name: String,

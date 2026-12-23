@@ -168,6 +168,7 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
     var screen by remember { mutableStateOf<Screen>(Screen.Tabs) }
     var viewer by remember { mutableStateOf<ViewerRequest?>(null) }
     var librarySelection by remember { mutableStateOf(false) }
+    var menuTick by remember { mutableStateOf(0) }
     var showLaunch by rememberSaveable { mutableStateOf(true) }
     var closing by remember { mutableStateOf(false) }
     // The content only carries a graphics layer while it is actually animating: a
@@ -375,6 +376,7 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                                 loading = loading,
                                 albums = meta.albums,
                                 bottomBarHeight = BottomBarHeight,
+                                menuTick = menuTick,
                                 vm = vm,
                                 onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },
                                 onSelectionActive = { librarySelection = it },
@@ -498,7 +500,12 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                 GalleryBottomBar(
                     current = tab,
                     onSelect = { tab = it },
-                    scale = settings.dockScale
+                    scale = settings.dockScale,
+                    onMenu = if (tab == GalleryTab.Library) {
+                        { menuTick += 1 }
+                    } else {
+                        null
+                    }
                 )
             }
 
@@ -561,7 +568,7 @@ private fun MissingAlbum(onBack: () -> Unit) {
         Box(modifier = Modifier.statusBarsPadding().fillMaxWidth().padding(12.dp)) {
             com.hubclub.iosgallery.ui.GlassIconButton(
                 icon = GalleryIcons.Back,
-                contentDescription = "Back",
+                contentDescription = "Atrás",
                 onClick = onBack,
                 tint = GalleryTheme.palette.primaryText,
                 size = 38.dp
@@ -569,8 +576,8 @@ private fun MissingAlbum(onBack: () -> Unit) {
         }
         EmptyState(
             icon = GalleryIcons.Albums,
-            title = "Album unavailable",
-            message = "This album no longer exists."
+            title = "Álbum no disponible",
+            message = "Este álbum ya no existe."
         )
     }
 }
@@ -601,7 +608,7 @@ private fun PermissionGate(
                 com.hubclub.iosgallery.ui.FlowerMark(size = 76.dp)
                 Spacer(Modifier.height(24.dp))
                 Text(
-                    text = if (asked) "Photo access is off" else "Welcome to iOS Gallery",
+                    text = if (asked) "El acceso a fotos está desactivado" else "Bienvenido a iOS Gallery",
                     color = palette.primaryText,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
@@ -611,9 +618,9 @@ private fun PermissionGate(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = if (asked)
-                        "iOS Gallery needs access to the photos and videos on this device to show them. You can grant access again below, or allow it in system settings."
+                        "iOS Gallery necesita acceso a las fotos y los videos de este dispositivo para mostrarlos. Puedes dar el acceso otra vez abajo, o permitirlo en los ajustes del sistema."
                     else
-                        "A simple, private gallery for the photos and videos already on your device. Grant access and everything appears in one place.",
+                        "Una galería simple y privada para las fotos y los videos que ya están en tu dispositivo. Da el acceso y todo aparece en un solo lugar.",
                     color = palette.secondaryText,
                     fontSize = 13.sp,
                     lineHeight = 20.sp,
@@ -621,20 +628,20 @@ private fun PermissionGate(
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "No account · No internet · No tracking",
+                    text = "Sin cuenta · Sin internet · Sin rastreo",
                     color = palette.tertiaryText,
                     fontSize = 11.sp,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(26.dp))
                 PrimaryButton(
-                    label = if (asked) "Allow Access" else "Continue",
+                    label = if (asked) "Permitir acceso" else "Continuar",
                     onClick = onRequest
                 )
                 if (blocked) {
                     Spacer(Modifier.height(10.dp))
                     PrimaryButton(
-                        label = "Open Settings",
+                        label = "Abrir ajustes",
                         onClick = onOpenSettings,
                         filled = false
                     )
@@ -649,7 +656,7 @@ private fun PermissionGate(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "This app has no internet permission at all",
+                        text = "Esta aplicación no tiene permiso de internet",
                         color = palette.tertiaryText,
                         fontSize = 11.sp
                     )

@@ -15,7 +15,7 @@ import com.hubclub.iosgallery.model.TrashEntry
 import kotlinx.coroutines.launch
 
 /**
- * Shared "move to Recently Deleted" flow.
+ * Shared "mover a Eliminados recientemente" flow.
  *
  * The bytes are copied into the app's private trash first, then Android is asked
  * to remove the original. When the system shows its own confirmation dialog and
@@ -36,7 +36,7 @@ fun rememberTrashFlow(
             onMessage("Moved to Recently Deleted")
         } else {
             vm.discardTrash(pending)
-            onMessage("Nothing was deleted")
+            onMessage("No se eliminó nada")
         }
         pending = emptyList()
         vm.refresh()
@@ -54,10 +54,10 @@ fun rememberTrashFlow(
                             launcher.launch(IntentSenderRequest.Builder(consent).build())
                         }.onFailure {
                             vm.discardTrash(outcome.entries)
-                            onMessage("Nothing was deleted")
+                            onMessage("No se eliminó nada")
                         }
                     } else if (outcome.entries.isEmpty()) {
-                        onMessage("Couldn't move that item")
+                        onMessage("No se pudo mover ese elemento")
                     } else {
                         onMessage("Moved to Recently Deleted")
                         vm.refresh()
