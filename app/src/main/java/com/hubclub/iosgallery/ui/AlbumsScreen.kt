@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -335,23 +336,11 @@ fun AlbumsScreen(
                 .fillMaxWidth()
                 .background(palette.background)
                 // encima de la barra flotante, no debajo
-                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomBarHeight + 6.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = bottomBarHeight + 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "Cancelar",
-                color = palette.secondaryText,
-                fontSize = 15.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .combinedClickable(onClick = {
-                        selecting = false
-                        picked = emptySet()
-                    })
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = when (pickedOther.size) {
                     0 -> "Ocultar álbumes"
@@ -363,7 +352,9 @@ fun AlbumsScreen(
                 maxLines = 1,
                 softWrap = false,
                 fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
+                    .weight(1f)
                     .clip(RoundedCornerShape(12.dp))
                     .combinedClickable(enabled = pickedOther.isNotEmpty()) {
                             onHideAlbums(pickedOther)
@@ -387,7 +378,9 @@ fun AlbumsScreen(
                 maxLines = 1,
                 softWrap = false,
                 fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
+                    .weight(1f)
                     .clip(RoundedCornerShape(12.dp))
                     .combinedClickable(enabled = picked.isNotEmpty()) { confirmBulk = true }
                     .padding(horizontal = 10.dp, vertical = 8.dp)
