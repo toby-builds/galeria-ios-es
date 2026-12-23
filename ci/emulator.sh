@@ -378,9 +378,9 @@ case "$HOY2" in
 esac
 sleep 3
 adb exec-out screencap -p > screenshots/28-ocultar-seleccion.png
-OCU="$((W*66/100)) $((H*79/100))"
+OCU=$(python3 ci/tap_text.py "ocultar" || true); OCU=$(echo "$OCU" | head -1)
 echo "boton_ocultar=$OCU"
-adb shell input tap $OCU
+case "$OCU" in [0-9]*" "[0-9]*) adb shell input tap $OCU;; esac
 sleep 4
 adb exec-out screencap -p > screenshots/29-lista-sin-el-album.png
 # el menu vive en el dock de la pestana Fotos: primero Fotos, luego el ultimo boton del dock
