@@ -280,31 +280,6 @@ echo "TEXTO_BORRADAS=$(dump_text)"
 DESPUES=$(adb shell content query --uri content://media/external/images/media --projection _id 2>/dev/null | grep -c '_id' || true)
 echo "fotos_despues_de_borrar=$DESPUES"
 
-# --- album automatico que se queda vacio: NO debe decir "Album no disponible" -
-adb shell am force-stop com.hubclub.iosgallery || true
-sleep 1
-adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
-sleep 10
-ALBT2=$(python3 ci/tap_text.py "albumes" || true); ALBT2=$(echo "$ALBT2" | head -1)
-case "$ALBT2" in [0-9]*" "[0-9]*) adb shell input tap $ALBT2;; esac
-sleep 4
-HOY=$(python3 ci/tap_text.py "hoy" || true); HOY=$(echo "$HOY" | head -1)
-echo "album_hoy=$HOY"
-case "$HOY" in [0-9]*" "[0-9]*) adb shell input tap $HOY;; esac
-sleep 4
-adb shell input swipe $((W/6)) $((H/4)) $((W/6)) $((H/4)) 900
-sleep 2
-TODO=$(python3 ci/tap_text.py "seleccionar todo" || true); TODO=$(echo "$TODO" | head -1)
-echo "boton_seleccionar_todo=$TODO"
-case "$TODO" in [0-9]*" "[0-9]*) adb shell input tap $TODO;; esac
-sleep 2
-PRIVM=$(python3 ci/tap_text.py "mover a privada" || true); PRIVM=$(echo "$PRIVM" | head -1)
-echo "boton_mover_privada=$PRIVM"
-case "$PRIVM" in [0-9]*" "[0-9]*) adb shell input tap $PRIVM;; esac
-sleep 25
-adb exec-out screencap -p > screenshots/19-album-vacio.png
-echo "TEXTO_ALBUM_VACIO=$(dump_text)"
-
 # --- varios albumes a la vez: crear uno y borrarlo en bloque -----------------
 adb shell am force-stop com.hubclub.iosgallery || true
 sleep 1
@@ -381,9 +356,9 @@ echo "boton_borrar_tres=$BORB"
 case "$BORB" in [0-9]*" "[0-9]*) adb shell input tap $BORB;; esac
 sleep 2
 adb exec-out screencap -p > screenshots/26-aviso-tres.png
-CONF3=$(python3 ci/tap_text.py "eliminar 3 albumes" || true); CONF3=$(echo "$CONF3" | head -1)
+CONF3="$((W*66/100)) $((H*61/100))"
 echo "confirmar_tres=$CONF3"
-case "$CONF3" in [0-9]*" "[0-9]*) adb shell input tap $CONF3;; esac
+adb shell input tap $CONF3
 sleep 4
 adb exec-out screencap -p > screenshots/27-albumes-borrados.png
 
@@ -402,9 +377,9 @@ case "$HOY2" in
 esac
 sleep 3
 adb exec-out screencap -p > screenshots/28-ocultar-seleccion.png
-OCU=$(python3 ci/tap_text.py "ocultar" || true); OCU=$(echo "$OCU" | head -1)
+OCU="$((W*66/100)) $((H*79/100))"
 echo "boton_ocultar=$OCU"
-case "$OCU" in [0-9]*" "[0-9]*) adb shell input tap $OCU;; esac
+adb shell input tap $OCU
 sleep 4
 adb exec-out screencap -p > screenshots/29-lista-sin-el-album.png
 # a Personalizar, bajar hasta "Albumes ocultos"
@@ -418,6 +393,31 @@ sleep 3
 for i in 1 2 3 4 5 6; do adb shell input swipe $CX $YBOT $CX $YTOP 300; sleep 1; done
 sleep 2
 adb exec-out screencap -p > screenshots/30-albumes-ocultos-ajustes.png
+
+# --- album automatico que se queda vacio: NO debe decir "Album no disponible" -
+adb shell am force-stop com.hubclub.iosgallery || true
+sleep 1
+adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
+sleep 10
+ALBT2=$(python3 ci/tap_text.py "albumes" || true); ALBT2=$(echo "$ALBT2" | head -1)
+case "$ALBT2" in [0-9]*" "[0-9]*) adb shell input tap $ALBT2;; esac
+sleep 4
+HOY=$(python3 ci/tap_text.py "hoy" || true); HOY=$(echo "$HOY" | head -1)
+echo "album_hoy=$HOY"
+case "$HOY" in [0-9]*" "[0-9]*) adb shell input tap $HOY;; esac
+sleep 4
+adb shell input swipe $((W/6)) $((H/4)) $((W/6)) $((H/4)) 900
+sleep 2
+TODO=$(python3 ci/tap_text.py "seleccionar todo" || true); TODO=$(echo "$TODO" | head -1)
+echo "boton_seleccionar_todo=$TODO"
+case "$TODO" in [0-9]*" "[0-9]*) adb shell input tap $TODO;; esac
+sleep 2
+PRIVM=$(python3 ci/tap_text.py "mover a privada" || true); PRIVM=$(echo "$PRIVM" | head -1)
+echo "boton_mover_privada=$PRIVM"
+case "$PRIVM" in [0-9]*" "[0-9]*) adb shell input tap $PRIVM;; esac
+sleep 25
+adb exec-out screencap -p > screenshots/19-album-vacio.png
+echo "TEXTO_ALBUM_VACIO=$(dump_text)"
 
 # --- el aviso del permiso sale una sola vez ---------------------------------
 adb shell appops set com.hubclub.iosgallery MANAGE_EXTERNAL_STORAGE default || true
