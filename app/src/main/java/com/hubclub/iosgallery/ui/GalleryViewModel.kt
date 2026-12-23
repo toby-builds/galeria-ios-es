@@ -162,6 +162,19 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setFacesWifiOnlyDownload(value: Boolean) = settingsStore.setFacesWifiOnlyDownload(value)
 
+    // --------------------------------------------------------- álbumes ocultos
+
+    fun hideAlbums(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        settingsStore.setHiddenAlbums(settings.value.hiddenAlbums + keys)
+    }
+
+    fun showAlbum(key: String) {
+        settingsStore.setHiddenAlbums(settings.value.hiddenAlbums - key)
+    }
+
+    fun showAllAlbums() = settingsStore.setHiddenAlbums(emptySet())
+
     fun resetSettings() = settingsStore.reset()
 
     /** Device folders, derived from the media index. */

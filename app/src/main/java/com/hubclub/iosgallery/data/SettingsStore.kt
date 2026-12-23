@@ -23,7 +23,9 @@ data class AppSettings(
     /** Interruptor de "Personas". Apagado: no indexa, no muestra, no baja nada. */
     val facesEnabled: Boolean = false,
     val facesIndexOnlyCharging: Boolean = true,
-    val facesWifiOnlyDownload: Boolean = true
+    val facesWifiOnlyDownload: Boolean = true,
+    /** Álbumes quitados de la lista sin borrar nada. Clave: "dia|Hoy" o "carpeta|123|Cámara". */
+    val hiddenAlbums: Set<String> = emptySet()
 ) {
     val darkOverride: Boolean?
         get() = when (themeMode) {
@@ -49,7 +51,12 @@ class SettingsStore(context: Context) {
         allFilesAsked = prefs.getBoolean(KEY_ALL_FILES, false),
         facesEnabled = prefs.getBoolean(KEY_FACES, false),
         facesIndexOnlyCharging = prefs.getBoolean(KEY_FACES_CHARGING, true),
-        facesWifiOnlyDownload = prefs.getBoolean(KEY_FACES_WIFI, true)
+        facesWifiOnlyDownload = prefs.getBoolean(KEY_FACES_WIFI, true),
+        hiddenAlbums = prefs.getString(KEY_HIDDEN_ALBUMS, "")
+            .orEmpty()
+            .split("\n")
+            .filter { it.isNotBlank() }
+            .toSet()
     )
 
     fun setDockScale(value: Float) = update { it.copy(dockScale = value.coerceIn(MIN_DOCK, MAX_DOCK)) }
@@ -71,6 +78,8 @@ class SettingsStore(context: Context) {
     fun setFacesWifiOnlyDownload(value: Boolean) =
         update { it.copy(facesWifiOnlyDownload = value) }
 
+    fun setHiddenAlbums(value: Set<String>) = update { it.copy(hiddenAlbums = value) }
+
     fun reset() {
         prefs.edit().clear().apply()
         _state.value = AppSettings()
@@ -88,6 +97,7 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_FACES, next.facesEnabled)
             .putBoolean(KEY_FACES_CHARGING, next.facesIndexOnlyCharging)
             .putBoolean(KEY_FACES_WIFI, next.facesWifiOnlyDownload)
+            .putString(KEY_HIDDEN_ALBUMS, next.hiddenAlbums.joinToString("\n"))
             .apply()
     }
 
@@ -105,5 +115,6 @@ class SettingsStore(context: Context) {
         private const val KEY_FACES = "facesEnabled"
         private const val KEY_FACES_CHARGING = "facesIndexOnlyCharging"
         private const val KEY_FACES_WIFI = "facesWifiOnlyDownload"
+        private const val KEY_HIDDEN_ALBUMS = "hiddenAlbums"
     }
 }
