@@ -7,13 +7,19 @@ import struct
 import sys
 import zlib
 
+BASE = [
+    (214, 69, 65),
+    (46, 139, 87),
+    (52, 120, 206),
+    (232, 145, 42),
+    (128, 90, 190),
+    (32, 160, 160),
+]
+
+# 40 photos, so the grid scrolls and the selection bar has room.
 COLORS = [
-    ("rojo", (214, 69, 65)),
-    ("verde", (46, 139, 87)),
-    ("azul", (52, 120, 206)),
-    ("naranja", (232, 145, 42)),
-    ("morado", (128, 90, 190)),
-    ("turquesa", (32, 160, 160)),
+    ("foto%02d" % (i + 1), tuple(min(255, c + (i % 6) * 18) for c in BASE[i % len(BASE)]))
+    for i in range(40)
 ]
 
 SIZE = 900

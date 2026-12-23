@@ -12,14 +12,12 @@ for f in /tmp/photos/*.png; do
   adb push "$f" /sdcard/Pictures/ >/dev/null || adb push "$f" /sdcard/DCIM/Camera/ >/dev/null || true
 done
 
-# MediaStore: scan the volume, then fall back to per-file scans
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
 sleep 2
 COUNT=$(adb shell content query --uri content://media/external/images/media --projection _id 2>/dev/null | grep -c '_id' || true)
-if [ "$COUNT" -lt 3 ]; then
+if [ "$COUNT" -lt 10 ]; then
   for f in /tmp/photos/*.png; do
     adb shell content call --uri content://media --method scan_file --arg "/sdcard/Pictures/$(basename "$f")" >/dev/null 2>&1 || true
-    adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Pictures/$(basename "$f")" >/dev/null 2>&1 || true
   done
   sleep 2
   COUNT=$(adb shell content query --uri content://media/external/images/media --projection _id 2>/dev/null | grep -c '_id' || true)
@@ -34,31 +32,60 @@ adb shell cmd uimode night no || true
 sleep 2
 adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null
 sleep 12
-adb exec-out screencap -p > screenshots/01-biblioteca-claro.png
+adb exec-out screencap -p > screenshots/01-biblioteca.png
 
-# --- albums screen -----------------------------------------------------------
+# --- scroll, open the viewer, come back: the grid must stay put --------------
+adb shell input swipe 160 450 160 150 300
+sleep 1
+adb shell input swipe 160 450 160 150 300
+sleep 2
+adb exec-out screencap -p > screenshots/02-antes-del-visor.png
+adb shell input tap 60 200
+sleep 4
+adb exec-out screencap -p > screenshots/03-visor.png
+adb shell input keyevent 4
+sleep 3
+adb exec-out screencap -p > screenshots/04-despues-del-visor.png
+
+# --- albums, trash row -------------------------------------------------------
 adb shell input tap 104 580
-sleep 4
-adb exec-out screencap -p > screenshots/02-albumes.png
-
-# open the first album card (top-left of the grid)
-adb shell input tap 85 330
-sleep 4
-adb exec-out screencap -p > screenshots/03-carpeta.png
-
-# long press the first thumbnail -> selection mode
-adb shell input swipe 60 300 60 300 900
 sleep 3
-adb exec-out screencap -p > screenshots/04-seleccion.png
+adb exec-out screencap -p > screenshots/05-albumes.png
+adb shell input tap 160 128
+sleep 3
+adb exec-out screencap -p > screenshots/06-papelera.png
+adb shell input keyevent 4
+sleep 2
 
-# select all (top right)
+# --- open the folder, select, delete -----------------------------------------
+adb shell input tap 85 300
+sleep 3
+adb exec-out screencap -p > screenshots/07-carpeta.png
+adb shell input swipe 60 140 60 140 900
+sleep 3
+adb exec-out screencap -p > screenshots/08-seleccion.png
 adb shell input tap 265 62
-sleep 3
-adb exec-out screencap -p > screenshots/05-todos.png
-
-# delete (bottom left)
+sleep 2
+adb exec-out screencap -p > screenshots/09-todos.png
 adb shell input tap 95 600
 sleep 3
-adb exec-out screencap -p > screenshots/06-confirmar.png
+adb exec-out screencap -p > screenshots/10-confirmar.png
+adb shell input tap 230 390
+sleep 4
+adb exec-out screencap -p > screenshots/11-tras-borrar.png
 
-echo "done"
+# --- trash must now hold the deleted items -----------------------------------
+adb shell input keyevent 4
+sleep 2
+adb shell input tap 160 128
+sleep 3
+adb exec-out screencap -p > screenshots/12-papelera-con-elementos.png
+adb shell input keyevent 4
+sleep 2
+
+# --- dark mode ---------------------------------------------------------------
+adb shell cmd uimode night yes
+sleep 6
+adb exec-out screencap -p > screenshots/13-oscuro.png
+
+ls -l screenshots
