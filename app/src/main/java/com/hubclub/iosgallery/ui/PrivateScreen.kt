@@ -126,7 +126,11 @@ fun PrivateScreen(
             horizontalArrangement = Arrangement.Start
         ) {
             Text(
-                text = if (selected.size == 1) "Sacar 1 elemento" else "Sacar ${selected.size} elementos",
+                text = when (selected.size) {
+                    0 -> "Sacar de privada"
+                    1 -> "Sacar 1 elemento"
+                    else -> "Sacar ${selected.size} elementos"
+                },
                 color = if (selected.isEmpty()) palette.tertiaryText else palette.accent,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,

@@ -250,19 +250,20 @@ fun ViewerScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ViewerAction(GalleryIcons.Share, "Compartir") {
+                    ViewerAction(GalleryIcons.Share, "Compartir", modifier = Modifier.weight(1f)) {
                         context.startActivity(FileOps.shareIntent(listOf(current)))
                     }
                     ViewerAction(
                         icon = if (isFavorite) GalleryIcons.HeartFilled else GalleryIcons.Heart,
                         label = if (isFavorite) "En favoritos" else "Favorito",
+                        modifier = Modifier.weight(1f),
                         tint = if (isFavorite) Color(0xFFFF375F) else null
                     ) {
                         vm.toggleFavorite(current.id)
                     }
-                    ViewerAction(GalleryIcons.Info, "Detalles") { showInfo = true }
-                    ViewerAction(GalleryIcons.More, "Más") { showMenu = true }
-                    ViewerAction(GalleryIcons.Trash, "Eliminar", destructive = true) {
+                    ViewerAction(GalleryIcons.Info, "Detalles", modifier = Modifier.weight(1f)) { showInfo = true }
+                    ViewerAction(GalleryIcons.More, "Más", modifier = Modifier.weight(1f)) { showMenu = true }
+                    ViewerAction(GalleryIcons.Trash, "Eliminar", destructive = true, modifier = Modifier.weight(1f)) {
                         trash(listOf(current))
                         onClose()
                     }
@@ -349,6 +350,7 @@ private fun ViewerAction(
     label: String,
     tint: Color? = null,
     destructive: Boolean = false,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     val palette = GalleryTheme.palette
@@ -358,8 +360,7 @@ private fun ViewerAction(
         else -> Color.White
     }
     Column(
-        modifier = Modifier
-            .width(76.dp)
+        modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .combinedClickable(onClick = onClick)
             .padding(vertical = 6.dp),
@@ -372,7 +373,13 @@ private fun ViewerAction(
             modifier = Modifier.size(22.dp)
         )
         Spacer(Modifier.height(5.dp))
-        Text(text = label, color = color, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+        Text(
+            text = label,
+            color = color,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1
+        )
     }
 }
 

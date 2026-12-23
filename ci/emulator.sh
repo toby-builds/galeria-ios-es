@@ -32,9 +32,11 @@ adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null
 sleep 12
 
 # --- 1) the grid must keep its place when the viewer opens and closes --------
-adb shell input swipe 160 500 160 120 300
+adb shell input swipe 160 520 160 140 600
 sleep 1
-adb shell input swipe 160 500 160 120 300
+adb shell input swipe 160 520 160 140 600
+sleep 1
+adb shell input swipe 160 520 160 140 600
 sleep 3
 adb exec-out screencap -p > screenshots/01-antes-del-visor.png
 adb shell input tap 60 200
