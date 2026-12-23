@@ -383,15 +383,18 @@ echo "boton_ocultar=$OCU"
 adb shell input tap $OCU
 sleep 4
 adb exec-out screencap -p > screenshots/29-lista-sin-el-album.png
-# a Personalizar, bajar hasta "Albumes ocultos"
-adb shell input tap $((W*93/100)) $((H*93/100))
+# el menu vive en el dock de la pestana Fotos: primero Fotos, luego el ultimo boton del dock
+adb shell input tap $((W*13/100)) $((H*92/100))
+sleep 3
+adb shell input tap $((W*87/100)) $((H*92/100))
 sleep 3
 adb exec-out screencap -p > screenshots/30a-menu-para-ajustes.png
 PER=$(python3 ci/tap_text.py "personalizar" || true); PER=$(echo "$PER" | head -1)
 echo "item_personalizar=$PER"
 case "$PER" in [0-9]*" "[0-9]*) adb shell input tap $PER;; esac
 sleep 3
-for i in 1 2 3 4 5 6; do adb shell input swipe $CX $YBOT $CX $YTOP 300; sleep 1; done
+adb exec-out screencap -p > screenshots/30b-personalizar-arriba.png
+for i in 1 2 3 4 5 6 7 8; do adb shell input swipe $CX $YBOT $CX $YTOP 300; sleep 1; done
 sleep 2
 adb exec-out screencap -p > screenshots/30-albumes-ocultos-ajustes.png
 
