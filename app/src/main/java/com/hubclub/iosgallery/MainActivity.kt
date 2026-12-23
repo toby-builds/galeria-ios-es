@@ -371,8 +371,11 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
     // "Album no disponible". Ahora se queda abierta y vacia, como en iOS.
     val albumNames = remember { androidx.compose.runtime.mutableStateMapOf<Long, String>() }
     // Una sola vez: pedir "Todos los archivos" para que Android no pregunte en cada borrado.
-    var askAllFiles by remember {
-        mutableStateOf(!settings.allFilesAsked && hasMediaPermission(context) && !hasAllFilesAccess(context))
+    var askAllFiles by remember { mutableStateOf(false) }
+    // El permiso de fotos se concede despues del primer dibujo: el aviso se decide
+    // aqui, cuando ya se sabe si hay acceso y si ya se pregunto antes.
+    LaunchedEffect(granted, settings.allFilesAsked) {
+        if (granted && !settings.allFilesAsked && !hasAllFilesAccess(context)) askAllFiles = true
     }
 
     // Una sola vez en la vida de la app: explicar el permiso que quita el
