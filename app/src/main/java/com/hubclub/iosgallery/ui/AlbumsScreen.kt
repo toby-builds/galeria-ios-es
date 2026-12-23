@@ -484,7 +484,6 @@ fun AlbumCard(
                     )
                 }
             }
-        }
         if (selectionMode) {
             Box(
                 modifier = Modifier
@@ -510,6 +509,7 @@ fun AlbumCard(
                     )
                 }
             }
+        }
         }
         Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 5.dp)) {
             Text(
