@@ -33,7 +33,7 @@ fun rememberTrashFlow(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            onMessage("Moved to Recently Deleted")
+            onMessage("Movido a Eliminados recientemente")
         } else {
             vm.discardTrash(pending)
             onMessage("No se eliminó nada")
@@ -59,7 +59,7 @@ fun rememberTrashFlow(
                     } else if (outcome.entries.isEmpty()) {
                         onMessage("No se pudo mover ese elemento")
                     } else {
-                        onMessage("Moved to Recently Deleted")
+                        onMessage("Movido a Eliminados recientemente")
                         vm.refresh()
                     }
                 }
