@@ -78,13 +78,13 @@ fun PrivateScreen(
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .glassClickable(pressedScale = 0.94f) {
+                        .glassClickable(pressedScale = 0.94f, onClick = {
                             selected = if (selected.size == items.size) {
                                 emptySet()
                             } else {
                                 items.map { it.id }.toSet()
                             }
-                        }
+                        })
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 )
             }
@@ -132,7 +132,7 @@ fun PrivateScreen(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .glassClickable(enabled = selected.isNotEmpty(), pressedScale = 0.94f) {
+                    .glassClickable(enabled = selected.isNotEmpty(), pressedScale = 0.94f, onClick = {
                         val targets = entries.filter { it.id.hashCode().toLong() in selected }
                         selected = emptySet()
                         vm.restoreFromPrivate(targets) { restored ->
@@ -141,7 +141,7 @@ fun PrivateScreen(
                                 else "Sacados $restored elementos"
                             )
                         }
-                    }
+                    })
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
             Spacer(Modifier.weight(1f))
