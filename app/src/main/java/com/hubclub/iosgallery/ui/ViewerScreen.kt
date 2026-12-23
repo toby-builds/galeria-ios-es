@@ -99,7 +99,7 @@ import kotlinx.coroutines.launch
 data class ViewerRequest(val items: List<MediaItem>, val index: Int)
 
 // Tiempo que el chrome del visor se queda a la vista antes de esconderse solo.
-private const val CHROME_AUTO_HIDE_MS = 2600
+private const val CHROME_AUTO_HIDE_MS = 2600L
 
 private fun Context.findActivity(): Activity? {
     var ctx = this
@@ -548,7 +548,7 @@ private fun VideoPage(item: MediaItem, active: Boolean, chromeVisible: Boolean) 
                 PlayerView(ctx).apply {
                     useController = true
                     controllerAutoShow = true
-                    controllerShowTimeoutMs = CHROME_AUTO_HIDE_MS
+                    controllerShowTimeoutMs = CHROME_AUTO_HIDE_MS.toInt()
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                 }
             },
