@@ -64,6 +64,10 @@ adb shell input tap $CX $((H/2))
 sleep 1
 adb exec-out screencap -p > screenshots/02c-visor-barra-vuelve.png
 adb logcat -d -s GALLERY_TAP:I | tail -5
+adb shell input tap $((W/2)) $((H-140))
+sleep 2
+adb exec-out screencap -p > screenshots/02e-visor-toque-en-el-borde.png
+adb logcat -d -s GALLERY_TAP:I | tail -5
 adb shell input tap $CX $((H/2))
 sleep 5
 adb exec-out screencap -p > screenshots/02d-visor-sin-barra-otra-vez.png

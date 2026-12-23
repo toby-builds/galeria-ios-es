@@ -252,11 +252,24 @@ fun ViewerScreen(
                 // Un toque en cualquier parte del visor devuelve la barra. Se mira en la
                 // pasada final: si un boton o el video ya se comieron el toque, no cuenta.
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
-                    android.util.Log.i("GALLERY_TAP", "down")
-                    val up = waitForUpOrCancellation(PointerEventPass.Final)
-                    android.util.Log.i("GALLERY_TAP", "up=" + (up != null))
-                    if (up != null) chromeVisible = !chromeVisible
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+                    var moved = false
+                    var lifted = false
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.positionChanged()) moved = true
+                        if (!change.pressed) {
+                            lifted = true
+                            break
+                        }
+                    }
+                    // Solo devuelve la barra cuando esta escondida: asi tocar un boton
+                    // de la barra nunca se confunde con pedir que vuelva.
+                    if (lifted && !moved && !chromeVisible) {
+                        android.util.Log.i("GALLERY_TAP", "devuelve la barra")
+                        chromeVisible = true
+                    }
                 }
             }
     ) {
