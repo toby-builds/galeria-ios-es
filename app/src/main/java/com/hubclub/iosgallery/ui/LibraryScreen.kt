@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -80,6 +81,8 @@ fun LibraryScreen(
     var showAbout by remember { mutableStateOf(false) }
     // Years / Months / All, like the iOS Photos library switch
     var mode by rememberSaveable { mutableStateOf(2) }
+    // Hoisted so the grid keeps its place when the viewer opens and closes.
+    val gridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var newestFirst by rememberSaveable { mutableStateOf(true) }
 
@@ -128,11 +131,21 @@ fun LibraryScreen(
                 onSelectAll = { selectedIds = items.map { it.id }.toSet() }
             )
         } else {
-            LargeTitleBar(
-                title = "Biblioteca",
-                subtitle = if (items.isEmpty()) "Aún no hay elementos" else SubtitleLine(items.size, videoCount),
-                eyebrow = "iOS Gallery"
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.background)
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp)
+            ) {
+                Text(
+                    text = "Fotos",
+                    color = palette.primaryText,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.3).sp
+                )
+            }
         }
 
         Box(modifier = Modifier.weight(1f)) {
@@ -151,6 +164,7 @@ fun LibraryScreen(
                     favorites = favorites,
                     selectionMode = selectionMode,
                     selectedIds = selectedIds,
+                    state = gridState,
                     contentPadding = PaddingValues(horizontal = 10.dp),
                     bottomPadding = bottomBarHeight + 66.dp,
                     showHeaders = true,

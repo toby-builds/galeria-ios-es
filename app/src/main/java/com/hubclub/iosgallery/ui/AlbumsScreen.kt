@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,8 +78,7 @@ fun AlbumsScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
         LargeTitleBar(
-            title = "Álbumes",
-            subtitle = "${formatCount(managedAlbums.size, "álbum", "álbumes")} · ${formatCount(deviceAlbums.size, "carpeta", "carpetas")}"
+            title = "Álbumes"
         ) {
             CircleIconButton(
                 icon = GalleryIcons.Plus,
@@ -375,15 +377,50 @@ fun AlbumDetailScreen(
     var picking by remember { mutableStateOf(false) }
     var pickerSelection by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var removeTarget by remember { mutableStateOf<MediaItem?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     val albumId = managedAlbum?.id
+    val trash = rememberTrashFlow(vm, onMessage)
+
+    BackHandler(enabled = selecting) {
+        selecting = false
+        selected = emptySet()
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
         DetailTopBar(
-            title = title,
-            onBack = onBack
+            title = if (selecting) {
+                if (selected.size == 1) "1 seleccionado" else "${selected.size} seleccionados"
+            } else title,
+            onBack = {
+                if (selecting) {
+                    selecting = false
+                    selected = emptySet()
+                } else {
+                    onBack()
+                }
+            }
         ) {
-            if (albumId != null) {
+            if (selecting) {
+                Text(
+                    text = if (items.isNotEmpty() && selected.size == items.size) "Quitar selección" else "Seleccionar todo",
+                    color = palette.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .combinedClickable(onClick = {
+                            selected = if (items.isNotEmpty() && selected.size == items.size) {
+                                emptySet()
+                            } else {
+                                items.map { it.id }.toSet()
+                            }
+                        })
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            } else if (albumId != null) {
                 CircleIconButton(
                     icon = GalleryIcons.More,
                     contentDescription = "Opciones del álbum",
@@ -418,21 +455,83 @@ fun AlbumDetailScreen(
                 MediaGrid(
                     groups = remember(items) { listOf(com.hubclub.iosgallery.util.DateGroup("", items)) },
                     favorites = favorites,
-                    selectionMode = false,
-                    selectedIds = emptySet(),
+                    selectionMode = selecting,
+                    selectedIds = selected,
                     contentPadding = PaddingValues(horizontal = 10.dp),
-                    bottomPadding = bottomBarHeight + 16.dp,
+                    bottomPadding = bottomBarHeight + if (selecting) 92.dp else 16.dp,
                     showHeaders = false,
                     onItemClick = { item ->
-                        val index = items.indexOfFirst { it.id == item.id }
-                        onOpenViewer(items, if (index >= 0) index else 0)
+                        if (selecting) {
+                            selected = if (item.id in selected) selected - item.id else selected + item.id
+                        } else {
+                            val index = items.indexOfFirst { it.id == item.id }
+                            onOpenViewer(items, if (index >= 0) index else 0)
+                        }
                     },
                     onItemLongClick = { item ->
-                        if (albumId != null) removeTarget = item
+                        if (selecting) {
+                            selected = if (item.id in selected) selected - item.id else selected + item.id
+                        } else {
+                            selecting = true
+                            selected = setOf(item.id)
+                        }
                     }
                 )
             }
         }
+
+        if (selecting) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.background)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (selected.size == 1) "Borrar 1 elemento" else "Borrar ${selected.size} elementos",
+                    color = Color(0xFFFF3B30),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .combinedClickable(enabled = selected.isNotEmpty()) { confirmDelete = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "Listo",
+                    color = palette.accent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .combinedClickable {
+                            selecting = false
+                            selected = emptySet()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
+        }
+    }
+
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = if (selected.size == 1) "¿Borrar 1 elemento?" else "¿Borrar ${selected.size} elementos?",
+            message = "Se moverán a Eliminados recientemente. Puedes recuperarlos desde ahí.",
+            confirmLabel = "Borrar",
+            destructive = true,
+            onDismiss = { confirmDelete = false },
+            onConfirm = {
+                val targets = items.filter { it.id in selected }
+                confirmDelete = false
+                selecting = false
+                selected = emptySet()
+                trash(targets)
+            }
+        )
     }
 
     GalleryActionSheet(

@@ -33,7 +33,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -623,6 +625,7 @@ fun MediaGrid(
     favorites: Set<Long>,
     selectionMode: Boolean,
     selectedIds: Set<Long>,
+    state: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues,
     bottomPadding: Dp,
     showHeaders: Boolean = false,
@@ -633,6 +636,7 @@ fun MediaGrid(
     val columns = LocalGridColumns.current
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
+        state = state,
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
