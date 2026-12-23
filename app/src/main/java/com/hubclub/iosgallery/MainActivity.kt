@@ -71,7 +71,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
-import android.os.Build
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -109,6 +108,7 @@ import com.hubclub.iosgallery.ui.theme.GalleryTheme
 import com.hubclub.iosgallery.ui.theme.IOSGalleryTheme
 import com.hubclub.iosgallery.util.groupByDate
 import com.hubclub.iosgallery.data.FaceModels
+import com.hubclub.iosgallery.ui.FacesScreen
 import com.hubclub.iosgallery.util.hasAllFilesAccess
 import com.hubclub.iosgallery.util.requestAllFilesAccess
 import com.hubclub.iosgallery.util.hasMediaPermission
@@ -425,20 +425,28 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
     // Una sola vez en la vida de la app: explicar el permiso que quita el
     // "¿Deseas permitir que iOS Gallery borre esta foto?" de cada borrado.
     if (showMeteredDialog) {
-        ConfirmDialog(
-            title = "No estás en Wi-Fi",
-            message = "Bajar el paquete de caras con datos móviles consume más datos. ¿Quieres hacerlo igual?",
-            confirmLabel = "Bajar igual",
-            destructive = false,
-            onDismiss = { showMeteredDialog = false },
-            onConfirm = {
-                showMeteredDialog = false
-                vm.downloadFaceModels(
-                    allowMetered = true,
-                    onReady = { vm.indexFacesNow() },
-                    onNeedsConsent = { showMeteredDialog = true },
-                    onError = { message(it) }
+        AlertDialog(
+            onDismissRequest = { showMeteredDialog = false },
+            title = { Text("No estás en Wi-Fi") },
+            text = {
+                Text(
+                    "Bajar el paquete de caras con datos móviles consume más datos. " +
+                        "¿Quieres hacerlo igual?"
                 )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showMeteredDialog = false
+                    vm.downloadFaceModels(
+                        allowMetered = true,
+                        onReady = { vm.indexFacesNow() },
+                        onNeedsConsent = { showMeteredDialog = true },
+                        onError = { message(it) }
+                    )
+                }) { Text("Bajar igual") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMeteredDialog = false }) { Text("Ahora no") }
             }
         )
     }

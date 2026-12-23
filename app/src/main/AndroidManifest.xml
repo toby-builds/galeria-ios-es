@@ -3,8 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        iOS Gallery is fully offline. There is deliberately NO android.permission.INTERNET
-        in this manifest: the app cannot reach the network even if it wanted to.
+        iOS Gallery no sube nada: las fotos y las huellas se quedan en el telefono.
+        El unico uso de la red es bajar UNA vez el paquete de caras (dos archivos
+        .onnx) desde FaceModels.kt. Sin ese permiso no hay descarga posible.
     -->
 
     <!-- Android 13 (API 33) and newer granular media access -->
