@@ -31,42 +31,65 @@ sleep 2
 adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null
 sleep 12
 
+# --- screen geometry: every tap below is a fraction of the real screen ---------
+adb shell wm size
+SZ=$(adb shell wm size | sed -n 's/.*: \([0-9]\+\)x\([0-9]\+\)$/\1 \2/p' | tail -1)
+W=$(echo "$SZ" | cut -d' ' -f1); H=$(echo "$SZ" | cut -d' ' -f2)
+[ -n "${W:-}" ] && [ -n "${H:-}" ] || { W=1080; H=1920; }
+CX=$((W/2)); LX=$((W/5)); RX=$((W*9/10))
+YTOP=$((H/3)); YBOT=$((H*3/4)); YBAR=$((H-90))
+echo "screen ${W}x${H}"
+
 # --- 1) the grid must keep its place when the viewer opens and closes --------
-adb shell input swipe 160 520 160 140 600
-sleep 1
-adb shell input swipe 160 520 160 140 600
-sleep 1
-adb shell input swipe 160 520 160 140 600
-sleep 3
+adb exec-out screencap -p > screenshots/00-inicio.png
+# scroll up with gestures that really cover the screen (4 swipes)
+for i in 1 2 3 4; do
+  adb shell input swipe $CX $YBOT $CX $YTOP 350
+  sleep 1
+done
+sleep 2
 adb exec-out screencap -p > screenshots/01-antes-del-visor.png
-adb shell input tap 60 200
+md5sum screenshots/00-inicio.png screenshots/01-antes-del-visor.png
+if cmp -s screenshots/00-inicio.png screenshots/01-antes-del-visor.png; then
+  echo "SCROLL_GESTURE=NO_MOVIO_LA_REJILLA"
+else
+  echo "SCROLL_GESTURE=OK_LA_REJILLA_SE_MOVIO"
+fi
+adb shell input tap $((W/5)) $((H*3/10))
 sleep 4
 adb exec-out screencap -p > screenshots/02-visor.png
 adb shell input keyevent 4
 sleep 3
 adb exec-out screencap -p > screenshots/03-despues-del-visor.png
+if cmp -s screenshots/01-antes-del-visor.png screenshots/03-despues-del-visor.png; then
+  echo "REJILLA_TRAS_VISOR=IGUAL_AL_SALIR"
+else
+  echo "REJILLA_TRAS_VISOR=CAMBIO_AL_SALIR"
+fi
 
 # --- 2) selection and "Mover a privada" --------------------------------------
-adb shell input swipe 60 200 60 200 900
+adb shell input swipe $((W/5)) $((H*3/10)) $((W/5)) $((H*3/10)) 900
 sleep 2
 adb exec-out screencap -p > screenshots/04-seleccion.png
-
-# --- 3) the private folder asks for the phone's lock -------------------------
 adb shell input keyevent 4
 sleep 1
-adb shell input tap 290 580
+
+# --- 3) the private folder asks for the phone's lock -------------------------
+adb shell input tap $RX $YBAR
 sleep 2
 adb exec-out screencap -p > screenshots/05-menu.png
-adb shell input tap 160 300
+adb shell input tap $CX $((H/2))
 sleep 3
 adb exec-out screencap -p > screenshots/06-puerta.png
 
 # set a PIN and try the gate for real
 adb shell locksettings set-pin 1234 || true
 sleep 1
-adb shell input tap 290 580
+adb shell input keyevent 4
+sleep 1
+adb shell input tap $RX $YBAR
 sleep 2
-adb shell input tap 160 300
+adb shell input tap $CX $((H/2))
 sleep 4
 adb exec-out screencap -p > screenshots/07-puerta-con-pin.png
 adb shell input text 1234
