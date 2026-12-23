@@ -1,5 +1,10 @@
-import re, subprocess, sys
-needle = sys.argv[1].lower()
+import re, subprocess, sys, unicodedata
+
+def plain(t):
+    t = unicodedata.normalize('NFKD', t)
+    return ''.join(c for c in t if not unicodedata.combining(c)).lower()
+
+needle = plain(sys.argv[1])
 subprocess.run(['adb','shell','uiautomator','dump','/sdcard/ui.xml'], capture_output=True)
 subprocess.run(['adb','pull','/sdcard/ui.xml','/tmp/ui.xml'], capture_output=True)
 try:
@@ -12,7 +17,7 @@ for m in re.finditer(r'<node[^>]*>', xml):
     for attr in ('text','content-desc'):
         a = re.search(attr + r'="([^"]*)"', tag)
         if a: vals.append(a.group(1))
-    if any(needle in v.lower() for v in vals):
+    if any(needle in plain(v) for v in vals):
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
         if b:
             x = (int(b.group(1)) + int(b.group(3))) // 2

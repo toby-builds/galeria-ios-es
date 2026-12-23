@@ -67,29 +67,39 @@ else
   echo "REJILLA_TRAS_VISOR=CAMBIO_AL_SALIR"
 fi
 
-# --- 2) selection and "Mover a privada" --------------------------------------
+# --- 2) selection, "A privada" y la carpeta privada ---------------------------
 adb shell input swipe $((W/5)) $((H*3/10)) $((W/5)) $((H*3/10)) 900
 sleep 2
 adb exec-out screencap -p > screenshots/04-seleccion.png
+MOV=$(python3 ci/tap_text.py "a privada" || true); MOV=$(echo "$MOV" | head -1)
+echo "accion_a_privada=$MOV"
+case "$MOV" in
+  [0-9]*" "[0-9]*) adb shell input tap $MOV; sleep 4;;
+esac
+adb exec-out screencap -p > screenshots/04b-movida-a-privada.png
 adb shell input keyevent 4
 sleep 1
 
-# --- 3) the private folder asks for the phone's lock -------------------------
+# --- 3) la carpeta privada pide el bloqueo del telefono ----------------------
 adb shell locksettings set-pin 1234 || true
 sleep 1
 adb shell input keyevent 4
 sleep 1
-MAS=$(python3 ci/tap_text.py "mas" || echo NOFOUND)
+MAS=$(python3 ci/tap_text.py "mas" || true); MAS=$(echo "$MAS" | head -1)
 echo "boton_mas=$MAS"
-if [ "$MAS" != "NOFOUND" ]; then adb shell input tap $MAS; fi
-sleep 2
+case "$MAS" in
+  [0-9]*" "[0-9]*) adb shell input tap $MAS;;
+  *) adb shell input tap $((W*93/100)) $((H-55));;
+esac
+sleep 3
 adb exec-out screencap -p > screenshots/05-menu.png
-PRIV=$(python3 ci/tap_text.py "privada" || echo NOFOUND)
+PRIV=$(python3 ci/tap_text.py "carpeta privada" || true); PRIV=$(echo "$PRIV" | head -1)
 echo "item_privada=$PRIV"
-if [ "$PRIV" != "NOFOUND" ]; then adb shell input tap $PRIV; fi
+case "$PRIV" in
+  [0-9]*" "[0-9]*) adb shell input tap $PRIV;;
+esac
 sleep 4
 adb exec-out screencap -p > screenshots/06-puerta.png
-# teclea el PIN del telefono en la pantalla de bloqueo
 for k in 8 9 10 11; do adb shell input keyevent $k; sleep 0.4; done
 sleep 1
 adb shell input keyevent 66 || true
