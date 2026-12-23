@@ -58,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -265,12 +266,16 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
+    // El efecto de ciclo de vida se crea una sola vez: lee el visor a traves de un estado
+    // actualizado para no quedarse con el valor del primer dibujado.
+    val viewerOpen by rememberUpdatedState(viewer != null)
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 val now = hasMediaPermission(context)
                 if (now != granted) granted = now
-                if (now) vm.refresh()
+                // ChatGPT: no recargar la biblioteca mientras el visor esta abierto.
+                if (now && !viewerOpen) vm.refresh()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

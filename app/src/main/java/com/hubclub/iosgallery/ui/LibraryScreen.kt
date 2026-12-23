@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -121,6 +122,52 @@ fun LibraryScreen(
             else -> groupByDate(visible)
         }
     }
+    // ChatGPT: the grid remembers the photo that was on top, not a position number.
+    // Headers take slots in the grid and the grouping changes when the phone reloads,
+    // so an index can point at a different photo on a real phone.
+    LaunchedEffect(gridState, groups) {
+        val anchorId = vm.gridAnchorId
+        if (anchorId != null) {
+            var lazyIndex = 0
+            var targetIndex = -1
+            for (group in groups) {
+                if (true) {
+                    // Cada cabecera ocupa una posicion en LazyVerticalGrid.
+                    lazyIndex++
+                }
+                val position = group.items.indexOfFirst { it.id == anchorId }
+                if (position >= 0) {
+                    targetIndex = lazyIndex + position
+                    break
+                }
+                lazyIndex += group.items.size
+            }
+            if (targetIndex >= 0) {
+                gridState.scrollToItem(index = targetIndex, scrollOffset = vm.gridOffset)
+            } else {
+                val safeIndex = vm.gridIndex.coerceAtMost(
+                    (gridState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                )
+                gridState.scrollToItem(index = safeIndex, scrollOffset = vm.gridOffset)
+            }
+        }
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo }.collect { visibleItems ->
+            val firstMedia = visibleItems.firstOrNull {
+                val key = it.key
+                key is String && key.startsWith("media-")
+            }
+            if (firstMedia != null) {
+                val key = firstMedia.key as String
+                val id = key.removePrefix("media-").toLongOrNull()
+                if (id != null) {
+                    vm.gridAnchorId = id
+                    vm.gridIndex = firstMedia.index
+                    vm.gridOffset = -firstMedia.offset.y
+                }
+            }
+        }
+    }
+
     val videoCount = remember(items) { items.count { it.isVideo } }
     val selectedItems = remember(selectedIds, items) { items.filter { it.id in selectedIds } }
     val gridColumns = if (mode == 0) 5 else if (mode == 1) 4 else LocalGridColumns.current

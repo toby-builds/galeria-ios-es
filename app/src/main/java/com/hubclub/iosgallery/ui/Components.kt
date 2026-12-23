@@ -646,6 +646,7 @@ fun MediaGrid(
             if (showHeaders) {
                 item(
                     key = "header-${group.label}",
+                    contentType = "header",
                     span = { GridItemSpan(maxLineSpan) }
                 ) {
                     Text(
@@ -660,7 +661,8 @@ fun MediaGrid(
             }
             items(
                 count = group.items.size,
-                key = { index -> "media-${group.items[index].id}" }
+                key = { index -> "media-${group.items[index].id}" },
+                contentType = { "media" }
             ) { index ->
                 val item = group.items[index]
                 MediaThumbnail(
@@ -674,7 +676,11 @@ fun MediaGrid(
                 )
             }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(
+            key = "grid-bottom-spacer",
+            contentType = "bottom-spacer",
+            span = { GridItemSpan(maxLineSpan) }
+        ) {
             Spacer(Modifier.height(bottomPadding))
         }
     }

@@ -40,6 +40,8 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     /** Where the library grid was left, so the viewer can never reset it. */
     var gridIndex: Int = 0
     var gridOffset: Int = 0
+    /** Id of the photo that was at the top of the grid (ChatGPT). */
+    var gridAnchorId: Long? = null
 
     private val _loading = MutableStateFlow(true)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
@@ -58,8 +60,24 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun load(showSpinner: Boolean) {
         if (showSpinner) _loading.value = true
         val loaded = repository.loadLibrary()
-        _items.value = loaded
+        // Gemini: if the phone still holds the same photos, do not replace the list.
+        // A new list instance makes the grid re-measure and can lose its place.
+        if (!sameMediaList(_items.value, loaded)) {
+            _items.value = loaded
+        }
         _loading.value = false
+    }
+
+    private fun sameMediaList(a: List<MediaItem>, b: List<MediaItem>): Boolean {
+        if (a.size != b.size) return false
+        for (i in a.indices) {
+            val x = a[i]
+            val y = b[i]
+            if (x.id != y.id || x.dateMillis != y.dateMillis || x.name != y.name || x.isVideo != y.isVideo) {
+                return false
+            }
+        }
+        return true
     }
 
     private suspend fun purgeExpiredTrash() {
