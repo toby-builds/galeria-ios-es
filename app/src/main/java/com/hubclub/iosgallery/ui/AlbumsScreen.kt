@@ -126,9 +126,14 @@ fun AlbumsScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .combinedClickable(onClick = {
-                            // todos los que se pueden borrar, de una vez
-                            picked = managedAlbums.map { it.id }.toSet()
-                            pickedOther = emptySet()
+                            // todo lo que se ve: los suyos se borran, los demas se ocultan
+                            val mine = managedAlbums.map { it.id }.toSet()
+                            val others = dayGroups.map { "dia|${it.label}" }.toSet() +
+                                deviceAlbums.map { "carpeta|${it.bucketId}" }.toSet()
+                            val all = mine + others
+                            val todo = all.isNotEmpty() && picked.size + pickedOther.size == all.size
+                            picked = if (todo) emptySet() else mine
+                            pickedOther = if (todo) emptySet() else others
                         })
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 )
