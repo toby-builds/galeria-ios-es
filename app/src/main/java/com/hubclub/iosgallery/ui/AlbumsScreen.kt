@@ -2,6 +2,7 @@ package com.hubclub.iosgallery.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,6 +83,10 @@ fun AlbumsScreen(
     var menuAlbum by remember { mutableStateOf<ManagedAlbum?>(null) }
     var renameAlbum by remember { mutableStateOf<ManagedAlbum?>(null) }
     var confirmDelete by remember { mutableStateOf<ManagedAlbum?>(null) }
+    // Seleccion de varios albumes a la vez, igual que se seleccionan fotos.
+    var selecting by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var confirmBulk by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
         Row(
@@ -93,22 +98,40 @@ fun AlbumsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Álbumes",
+                text = if (selecting) {
+                    if (picked.size == 1) "1 álbum" else "${picked.size} álbumes"
+                } else "Álbumes",
                 color = palette.primaryText,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.3).sp,
                 modifier = Modifier.weight(1f)
             )
-            CircleIconButton(
-                icon = GalleryIcons.Plus,
-                contentDescription = "Nuevo álbum",
-                onClick = { showNewAlbum = true },
-                tint = palette.accent,
-                background = palette.groupedBackground,
-                size = 34.dp,
-                iconSize = 17.dp
-            )
+            if (selecting) {
+                Text(
+                    text = "Listo",
+                    color = palette.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .combinedClickable(onClick = {
+                            selecting = false
+                            picked = emptySet()
+                        })
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            } else {
+                CircleIconButton(
+                    icon = GalleryIcons.Plus,
+                    contentDescription = "Nuevo álbum",
+                    onClick = { showNewAlbum = true },
+                    tint = palette.accent,
+                    background = palette.groupedBackground,
+                    size = 34.dp,
+                    iconSize = 17.dp
+                )
+            }
         }
 
         LazyVerticalGrid(
@@ -116,7 +139,7 @@ fun AlbumsScreen(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottomBarHeight + 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.weight(1f)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 RecentlyDeletedRow(count = trashCount, onClick = onOpenTrash)
@@ -173,8 +196,23 @@ fun AlbumsScreen(
                         name = album.name,
                         count = albumItems.size,
                         cover = albumItems.firstOrNull(),
-                        onClick = { onOpenManagedAlbum(album) },
-                        onLongClick = { menuAlbum = album }
+                        selectionMode = selecting,
+                        selected = album.id in picked,
+                        onClick = {
+                            if (selecting) {
+                                picked = if (album.id in picked) picked - album.id else picked + album.id
+                            } else {
+                                onOpenManagedAlbum(album)
+                            }
+                        },
+                        onLongClick = {
+                            if (selecting) {
+                                picked = if (album.id in picked) picked - album.id else picked + album.id
+                            } else {
+                                selecting = true
+                                picked = setOf(album.id)
+                            }
+                        }
                     )
                 }
             }
@@ -214,6 +252,64 @@ fun AlbumsScreen(
                 }
             }
         }
+    }
+
+    if (selecting) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(palette.background)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "Cancelar",
+                color = palette.secondaryText,
+                fontSize = 15.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .combinedClickable(onClick = {
+                        selecting = false
+                        picked = emptySet()
+                    })
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+            Text(
+                text = when (picked.size) {
+                    0 -> "Elige los álbumes que sobran"
+                    1 -> "Borrar 1 álbum"
+                    else -> "Borrar ${picked.size} álbumes"
+                },
+                color = if (picked.isEmpty()) palette.tertiaryText else Color(0xFFFF3B30),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .combinedClickable(enabled = picked.isNotEmpty()) { confirmBulk = true }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+        }
+    }
+
+    if (confirmBulk) {
+        val total = picked.size
+        ConfirmDialog(
+            title = if (total == 1) "¿Eliminar 1 álbum?" else "¿Eliminar $total álbumes?",
+            message = "Los álbumes se quitan de iOS Gallery. Tus fotos y videos siguen en el dispositivo: " +
+                "no se borra ninguna foto.",
+            confirmLabel = if (total == 1) "Eliminar álbum" else "Eliminar $total álbumes",
+            destructive = true,
+            onDismiss = { confirmBulk = false },
+            onConfirm = {
+                val ids = picked.toList()
+                ids.forEach { vm.deleteAlbum(it) }
+                confirmBulk = false
+                selecting = false
+                picked = emptySet()
+                onMessage(if (total == 1) "Álbum eliminado" else "$total álbumes eliminados")
+            }
+        )
     }
 
     if (showNewAlbum) {
@@ -330,6 +426,8 @@ fun AlbumCard(
     name: String,
     count: Int,
     cover: MediaItem?,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -383,6 +481,32 @@ fun AlbumCard(
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(11.dp)
+                    )
+                }
+            }
+        }
+        if (selectionMode) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(if (selected) palette.accent.copy(alpha = 0.18f) else Color.Transparent)
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) palette.accent else Color.Black.copy(alpha = 0.28f))
+                    .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (selected) {
+                    Icon(
+                        imageVector = GalleryIcons.Check,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp)
                     )
                 }
             }

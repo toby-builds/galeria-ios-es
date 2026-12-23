@@ -272,6 +272,40 @@ sleep 25
 adb exec-out screencap -p > screenshots/19-album-vacio.png
 echo "TEXTO_ALBUM_VACIO=$(dump_text)"
 
+# --- varios albumes a la vez: crear uno y borrarlo en bloque -----------------
+adb shell am force-stop com.hubclub.iosgallery || true
+sleep 1
+adb shell appops set com.hubclub.iosgallery MANAGE_EXTERNAL_STORAGE allow || true
+adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
+sleep 8
+ALBT3=$(python3 ci/tap_text.py "albumes" || true); ALBT3=$(echo "$ALBT3" | head -1)
+case "$ALBT3" in [0-9]*" "[0-9]*) adb shell input tap $ALBT3;; esac
+sleep 3
+NEW=$(python3 ci/tap_text.py "nuevo album" || true); NEW=$(echo "$NEW" | head -1)
+echo "boton_nuevo_album=$NEW"
+case "$NEW" in [0-9]*" "[0-9]*) adb shell input tap $NEW;; esac
+sleep 2
+adb shell input text "Prueba"
+sleep 1
+CRE=$(python3 ci/tap_text.py "crear" || true); CRE=$(echo "$CRE" | head -1)
+case "$CRE" in [0-9]*" "[0-9]*) adb shell input tap $CRE;; esac
+sleep 3
+PUN=$(python3 ci/tap_text.py "prueba" || true); PUN=$(echo "$PUN" | head -1)
+echo "album_prueba=$PUN"
+case "$PUN" in [0-9]*" "[0-9]*) PX=$(echo $PUN|cut -d' ' -f1); PY2=$(echo $PUN|cut -d' ' -f2); adb shell input swipe $PX $PY2 $PX $PY2 900;; esac
+sleep 2
+adb exec-out screencap -p > screenshots/21-albumes-seleccion.png
+BOR3=$(python3 ci/tap_text.py "borrar" || true); BOR3=$(echo "$BOR3" | head -1)
+echo "boton_borrar_albumes=$BOR3"
+case "$BOR3" in [0-9]*" "[0-9]*) adb shell input tap $BOR3;; esac
+sleep 2
+adb exec-out screencap -p > screenshots/22-albumes-confirmar.png
+CONF=$(python3 ci/tap_text.py "eliminar album" || true); CONF=$(echo "$CONF" | head -1)
+case "$CONF" in [0-9]*" "[0-9]*) adb shell input tap $CONF;; esac
+sleep 3
+adb exec-out screencap -p > screenshots/23-albumes-borrado.png
+echo "TEXTO_ALBUMES_BORRADO=$(dump_text)"
+
 # --- el aviso del permiso sale una sola vez ---------------------------------
 adb shell appops set com.hubclub.iosgallery MANAGE_EXTERNAL_STORAGE default || true
 adb shell pm clear com.hubclub.iosgallery || true
