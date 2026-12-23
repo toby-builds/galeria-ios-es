@@ -102,9 +102,11 @@ fun AlbumsScreen(
                     if (picked.size == 1) "1 álbum" else "${picked.size} álbumes"
                 } else "Álbumes",
                 color = palette.primaryText,
-                fontSize = 22.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.3).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             if (selecting) {
