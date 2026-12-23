@@ -96,6 +96,8 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setGridColumns(value: Int) = settingsStore.setGridColumns(value)
 
+    fun setAllFilesAsked() = settingsStore.setAllFilesAsked()
+
     fun resetSettings() = settingsStore.reset()
 
     /** Device folders, derived from the media index. */

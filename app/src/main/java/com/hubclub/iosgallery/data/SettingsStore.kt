@@ -17,7 +17,9 @@ data class AppSettings(
     /** "system" | "light" | "dark". */
     val themeMode: String = "system",
     /** Thumbnails per row: 2 … 5. */
-    val gridColumns: Int = 3
+    val gridColumns: Int = 3,
+    /** Ya se preguntó una vez por "Todos los archivos" (borrar sin diálogo). */
+    val allFilesAsked: Boolean = false
 ) {
     val darkOverride: Boolean?
         get() = when (themeMode) {
@@ -39,7 +41,8 @@ class SettingsStore(context: Context) {
         dockScale = prefs.getFloat(KEY_DOCK, 1f).coerceIn(MIN_DOCK, MAX_DOCK),
         glassOpacity = prefs.getFloat(KEY_GLASS, 1f).coerceIn(MIN_GLASS, 1f),
         themeMode = prefs.getString(KEY_THEME, "system") ?: "system",
-        gridColumns = prefs.getInt(KEY_COLUMNS, 3).coerceIn(MIN_COLUMNS, MAX_COLUMNS)
+        gridColumns = prefs.getInt(KEY_COLUMNS, 3).coerceIn(MIN_COLUMNS, MAX_COLUMNS),
+        allFilesAsked = prefs.getBoolean(KEY_ALL_FILES, false)
     )
 
     fun setDockScale(value: Float) = update { it.copy(dockScale = value.coerceIn(MIN_DOCK, MAX_DOCK)) }
@@ -50,6 +53,8 @@ class SettingsStore(context: Context) {
 
     fun setGridColumns(value: Int) =
         update { it.copy(gridColumns = value.coerceIn(MIN_COLUMNS, MAX_COLUMNS)) }
+
+    fun setAllFilesAsked() = update { it.copy(allFilesAsked = true) }
 
     fun reset() {
         prefs.edit().clear().apply()
@@ -64,6 +69,7 @@ class SettingsStore(context: Context) {
             .putFloat(KEY_GLASS, next.glassOpacity)
             .putString(KEY_THEME, next.themeMode)
             .putInt(KEY_COLUMNS, next.gridColumns)
+            .putBoolean(KEY_ALL_FILES, next.allFilesAsked)
             .apply()
     }
 
@@ -77,5 +83,6 @@ class SettingsStore(context: Context) {
         private const val KEY_DOCK = "dockScale"
         private const val KEY_GLASS = "glassOpacity"
         private const val KEY_THEME = "themeMode"
+        private const val KEY_ALL_FILES = "allFilesAsked"
     }
 }

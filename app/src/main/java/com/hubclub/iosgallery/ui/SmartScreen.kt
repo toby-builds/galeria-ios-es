@@ -4,16 +4,21 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,18 +42,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Medida de nitidez de una foto: se achica a 256 px, se pasa a gris y se mira
- * cuánto salta cada píxel respecto a sus vecinos (laplaciano). Una foto nítida
- * salta mucho; una movida o desenfocada apenas cambia y da un número bajo.
- * Devuelve null si la foto no se puede leer.
+ * Medida de nitidez de una foto: se achica a 1024 px de lado mayor, se pasa a
+ * gris y se mira cuánto salta cada píxel respecto a sus vecinos (laplaciano).
+ * Una foto nítida salta mucho; una movida o desenfocada apenas cambia.
+ *
+ * A 256 px (lo que hacía antes) la medida no sirve: al achicar tanto se pierde
+ * justo el detalle que distingue una foto movida. Medido con fotos reales de
+ * 3000x2250, a 256 px una foto con desenfoque fuerte todavía daba 150-2700,
+ * igual que una nítida (279-3707). A 1024 px sí separa.
  */
+private const val ANALYSIS_PX = 1024
+
 private suspend fun sharpnessOf(context: Context, uri: Uri): Double? = withContext(Dispatchers.IO) {
     runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
         var sample = 1
-        while (bounds.outWidth / sample > 256 || bounds.outHeight / sample > 256) sample *= 2
+        while (bounds.outWidth / sample > ANALYSIS_PX || bounds.outHeight / sample > ANALYSIS_PX) sample *= 2
         val opts = BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
@@ -82,12 +95,32 @@ private suspend fun sharpnessOf(context: Context, uri: Uri): Double? = withConte
         }
         if (count == 0) return@runCatching null
         val mean = sum / count
-        sumSq / count - mean * mean
+        val lapVar = sumSq / count - mean * mean
+
+        // El salto del laplaciano depende del contraste de la foto: una pared
+        // lisa salta poco aunque este nitida. Se divide por el contraste (la
+        // varianza del gris) y queda un numero comparable entre fotos distintas.
+        var grayMean = 0.0
+        for (v in gray) grayMean += v
+        grayMean /= gray.size
+        var grayVar = 0.0
+        for (v in gray) {
+            val d = v - grayMean
+            grayVar += d * d
+        }
+        grayVar /= gray.size
+        lapVar / maxOf(grayVar, 1e-6)
     }.getOrNull()
 }
 
-/** Por debajo de este número la foto se considera movida. */
-private const val BLUR_THRESHOLD = 14.0
+/**
+ * Por debajo de este número la foto se considera movida. Es la nitidez dividida
+ * por el contraste de la foto, así el número sirve para fotos de cualquier tema.
+ * Medido a 1024 px con fotos reales de 3000x2250: nítidas 0,013-1,35; con
+ * desenfoque de 4 px 0,002-0,060; movidas de verdad 0,004-0,224. Las de prueba
+ * (bloques nítidos / manchas) dan 0,12 y 0,001.
+ */
+private const val BLUR_THRESHOLD = 0.08
 
 @Composable
 fun BlurryScreen(
@@ -97,20 +130,30 @@ fun BlurryScreen(
 ) {
     val context = LocalContext.current
     val photos = remember(items) { items.filter { it.isImage } }
-    var result by remember(items) { mutableStateOf<List<MediaItem>?>(null) }
+    var result by remember(items) { mutableStateOf<List<Pair<MediaItem, Double>>?>(null) }
+    var unreadable by remember(items) { mutableStateOf(0) }
     var done by remember(items) { mutableStateOf(0) }
 
     LaunchedEffect(photos) {
-        val found = mutableListOf<MediaItem>()
+        val found = mutableListOf<Pair<MediaItem, Double>>()
         var i = 0
+        var bad = 0
         for (photo in photos) {
             val score = sharpnessOf(context, photo.uri)
-            if (score != null && score < BLUR_THRESHOLD) found.add(photo)
+            if (score == null) {
+                bad++
+            } else if (score < BLUR_THRESHOLD) {
+                found.add(photo to score)
+            }
             i++
-            if (i % 4 == 0) done = i
+            if (i % 4 == 0) {
+                done = i
+                unreadable = bad
+            }
         }
         done = photos.size
-        result = found
+        unreadable = bad
+        result = found.sortedBy { it.second }
     }
 
     val palette = GalleryTheme.palette
@@ -135,7 +178,8 @@ fun BlurryScreen(
         } else if (list.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = "No hay fotos movidas.\nSe revisaron ${photos.size} fotos.",
+                    text = "No hay fotos movidas.\nSe revisaron ${photos.size} fotos." +
+                        if (unreadable > 0) "\n$unreadable no se pudieron leer." else "",
                     color = palette.secondaryText,
                     fontSize = 15.sp,
                     textAlign = TextAlign.Center,
@@ -143,6 +187,7 @@ fun BlurryScreen(
                 )
             }
         } else {
+            val shown = list.map { it.first }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
@@ -150,24 +195,46 @@ fun BlurryScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }) {
-                    Text(
-                        text = if (list.size == 1) "1 foto movida" else "${list.size} fotos movidas",
-                        color = palette.secondaryText,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 6.dp, top = 4.dp, bottom = 8.dp)
-                    )
+                item(span = { GridItemSpan(3) }) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(start = 6.dp, top = 4.dp, bottom = 8.dp)) {
+                        Text(
+                            text = if (list.size == 1) "1 foto movida" else "${list.size} fotos movidas",
+                            color = palette.secondaryText,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "De ${photos.size} revisadas · el número es la nitidez (bajo 80 = movida)" +
+                                if (unreadable > 0) " · $unreadable sin leer" else "",
+                            color = palette.tertiaryText,
+                            fontSize = 11.sp
+                        )
+                    }
                 }
-                items(list, key = { it.id }) { item ->
-                    val index = list.indexOf(item)
-                    MediaThumbnail(
-                        item = item,
-                        onClick = { onOpenViewer(list, index) },
-                        onLongClick = { onOpenViewer(list, index) }
-                    )
+                items(shown, key = { it.id }) { item ->
+                    val index = shown.indexOf(item)
+                    val score = list.getOrNull(index)?.second ?: 0.0
+                    Box {
+                        MediaThumbnail(
+                            item = item,
+                            onClick = { onOpenViewer(shown, index) },
+                            onLongClick = { onOpenViewer(shown, index) }
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(4.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0x99000000))
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = (score * 1000).toInt().toString(),
+                                color = Color.White,
+                                fontSize = 9.sp
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -217,13 +284,18 @@ data class DuplicateGroup(val items: List<MediaItem>)
 @Composable
 fun DuplicatesScreen(
     items: List<MediaItem>,
+    vm: GalleryViewModel,
     onOpenViewer: (List<MediaItem>, Int) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
     val photos = remember(items) { items.filter { it.isImage } }
     var groups by remember(items) { mutableStateOf<List<DuplicateGroup>?>(null) }
     var done by remember(items) { mutableStateOf(0) }
+    var selecting by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    val trash = rememberTrashFlow(vm, onMessage)
 
     LaunchedEffect(photos) {
         val hashes = ArrayList<Pair<MediaItem, Long>>(photos.size)
@@ -249,9 +321,48 @@ fun DuplicatesScreen(
     }
 
     val palette = GalleryTheme.palette
+    val list = groups
+    val selectedItems = remember(selected, photos) { photos.filter { it.id in selected } }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        DetailTopBar(title = "Fotos repetidas", onBack = onBack)
-        val list = groups
+        DetailTopBar(title = "Fotos repetidas", onBack = onBack) {
+            if (list != null && list.isNotEmpty()) {
+                Text(
+                    text = if (selecting) "Todas" else "Seleccionar",
+                    color = palette.accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            if (selecting) {
+                                // Todas menos la primera de cada grupo: una copia siempre se queda.
+                                selected = list.flatMap { group -> group.items.drop(1).map { it.id } }.toSet()
+                            } else {
+                                selecting = true
+                                selected = emptySet()
+                            }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+                if (selecting) {
+                    Text(
+                        text = "Listo",
+                        color = palette.accent,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                selecting = false
+                                selected = emptySet()
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
         if (list == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -279,33 +390,102 @@ fun DuplicatesScreen(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                columns = GridCells.Fixed(3),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 4.dp,
+                    bottom = if (selecting) 96.dp else 24.dp
+                ),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                item(span = { GridItemSpan(3) }) {
                     Text(
-                        text = if (list.size == 1) "1 grupo de fotos repetidas" else "${list.size} grupos de fotos repetidas",
+                        text = (if (list.size == 1) "1 grupo de fotos repetidas" else "${list.size} grupos de fotos repetidas") +
+                            if (selecting) " · toca para escoger" else "",
                         color = palette.secondaryText,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 2.dp, top = 4.dp, bottom = 8.dp)
+                            .padding(start = 6.dp, top = 4.dp, bottom = 8.dp)
                     )
                 }
-                items(count = list.size, key = { list[it].items.first().id }) { index ->
-                    val group = list[index]
-                    AlbumCard(
-                        name = if (group.items.size == 2) "2 parecidas" else "${group.items.size} parecidas",
-                        count = group.items.size,
-                        cover = group.items.firstOrNull(),
-                        onClick = { onOpenViewer(group.items, 0) },
-                        onLongClick = { onOpenViewer(group.items, 0) }
-                    )
+                list.forEachIndexed { index, group ->
+                    item(span = { GridItemSpan(3) }, key = "h-$index") {
+                        Text(
+                            text = if (group.items.size == 2) "2 parecidas" else "${group.items.size} parecidas",
+                            color = palette.primaryText,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 2.dp)
+                        )
+                    }
+                    items(group.items, key = { "g$index-${it.id}" }) { item ->
+                        val itemIndex = group.items.indexOfFirst { it.id == item.id }
+                        MediaThumbnail(
+                            item = item,
+                            selectionMode = selecting,
+                            selected = item.id in selected,
+                            onClick = {
+                                if (selecting) {
+                                    selected = if (item.id in selected) selected - item.id else selected + item.id
+                                } else {
+                                    onOpenViewer(group.items, if (itemIndex >= 0) itemIndex else 0)
+                                }
+                            },
+                            onLongClick = {
+                                selecting = true
+                                selected = selected + item.id
+                            }
+                        )
+                    }
                 }
+            }
+        }
+
+        if (selecting && list != null && list.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.background)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Cancelar",
+                    color = palette.secondaryText,
+                    fontSize = 15.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            selecting = false
+                            selected = emptySet()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+                Text(
+                    text = when (selected.size) {
+                        0 -> "Elige las que sobran"
+                        1 -> "Borrar 1 elemento"
+                        else -> "Borrar ${selected.size} elementos"
+                    },
+                    color = if (selected.isEmpty()) palette.tertiaryText else Color(0xFFFF3B30),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(enabled = selected.isNotEmpty()) {
+                            val targets = selectedItems
+                            selecting = false
+                            selected = emptySet()
+                            trash(targets)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
             }
         }
     }

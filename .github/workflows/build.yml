@@ -31,13 +31,13 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk out/galeria-es-1.13.apk
+          cp app/build/outputs/apk/release/*.apk out/galeria-es-1.14.apk
           ls -l out
 
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: out/galeria-es-1.13.apk
+          path: out/galeria-es-1.14.apk
           if-no-files-found: error
 
       - name: Enable KVM

@@ -15,6 +15,16 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
     <!--
+        "Todos los archivos". Con este permiso Android deja de preguntar
+        "¿Deseas permitir que iOS Gallery borre esta foto?" en cada borrado:
+        la app puede quitar el original directamente. Se pide una sola vez,
+        desde la app, y sin el todo sigue funcionando como antes (preguntando).
+    -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <!--
         Strip the network-state permission that some libraries merge in. iOS Gallery
         does not need it: it never touches the network.
     -->

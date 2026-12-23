@@ -45,12 +45,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -103,6 +105,8 @@ import com.hubclub.iosgallery.ui.rememberPrivateFlow
 import com.hubclub.iosgallery.ui.theme.GalleryTheme
 import com.hubclub.iosgallery.ui.theme.IOSGalleryTheme
 import com.hubclub.iosgallery.util.groupByDate
+import com.hubclub.iosgallery.util.hasAllFilesAccess
+import com.hubclub.iosgallery.util.requestAllFilesAccess
 import com.hubclub.iosgallery.util.hasMediaPermission
 import com.hubclub.iosgallery.util.openAppSettings
 import com.hubclub.iosgallery.util.requiredMediaPermissions
@@ -362,6 +366,46 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
     }
 
     val deviceAlbums = remember(items) { vm.deviceAlbums(items) }
+    // El nombre de cada carpeta del dispositivo se recuerda: al mover la ultima
+    // foto a la privada la carpeta desaparece de la lista y antes la app decia
+    // "Album no disponible". Ahora se queda abierta y vacia, como en iOS.
+    val albumNames = remember { androidx.compose.runtime.mutableStateMapOf<Long, String>() }
+    // Una sola vez: pedir "Todos los archivos" para que Android no pregunte en cada borrado.
+    var askAllFiles by remember {
+        mutableStateOf(!settings.allFilesAsked && hasMediaPermission(context) && !hasAllFilesAccess(context))
+    }
+
+    // Una sola vez en la vida de la app: explicar el permiso que quita el
+    // "¿Deseas permitir que iOS Gallery borre esta foto?" de cada borrado.
+    if (askAllFiles) {
+        AlertDialog(
+            onDismissRequest = {
+                askAllFiles = false
+                vm.setAllFilesAsked()
+            },
+            title = { Text("Borrar sin preguntar cada vez") },
+            text = {
+                Text(
+                    "Android pide permiso cada vez que la app borra una foto que no creó ella. " +
+                        "Con \"Permitir acceso a todos los archivos\", iOS Gallery borra directo, como " +
+                        "la app Fotos del iPhone. Se pide una sola vez y solo lo usa para eso."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askAllFiles = false
+                    vm.setAllFilesAsked()
+                    requestAllFilesAccess(context)
+                }) { Text("Permitir") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    askAllFiles = false
+                    vm.setAllFilesAsked()
+                }) { Text("Ahora no") }
+            }
+        )
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(palette.background)) {
         Box(
@@ -529,12 +573,10 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
 
                     is Screen.DayAlbum -> {
                         val group = groupByDate(items).firstOrNull { it.label == current.label }
-                        if (group == null) {
-                            MissingAlbum(onBack = { screen = Screen.Tabs })
-                        } else {
+                        run {
                             AlbumDetailScreen(
-                                title = group.label,
-                                items = group.items,
+                                title = current.label,
+                                items = group?.items ?: emptyList(),
                                 allItems = items,
                                 favorites = meta.favorites,
                                 managedAlbum = null,
@@ -550,8 +592,10 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
 
                     Screen.Duplicates -> DuplicatesScreen(
                         items = items,
+                        vm = vm,
                         onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },
-                        onBack = { screen = Screen.Tabs }
+                        onBack = { screen = Screen.Tabs },
+                        onMessage = message
                     )
 
                     Screen.Blurry -> BlurryScreen(
@@ -578,12 +622,14 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
 
                     is Screen.DeviceAlbumDetail -> {
                         val album = deviceAlbums.firstOrNull { it.bucketId == current.bucketId }
-                        if (album == null) {
+                        if (album != null) albumNames[current.bucketId] = album.name
+                        val albumName = album?.name ?: albumNames[current.bucketId]
+                        if (albumName == null) {
                             MissingAlbum(onBack = { screen = Screen.Tabs })
                         } else {
                             AlbumDetailScreen(
-                                title = album.name,
-                                items = album.items,
+                                title = albumName,
+                                items = album?.items ?: emptyList(),
                                 allItems = items,
                                 favorites = meta.favorites,
                                 managedAlbum = null,

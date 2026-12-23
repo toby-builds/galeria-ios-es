@@ -112,10 +112,10 @@ fun AlbumsScreen(
         }
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomBarHeight + 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            columns = GridCells.Fixed(3),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottomBarHeight + 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -339,9 +339,9 @@ fun AlbumCard(
         modifier = Modifier
             .fillMaxWidth()
             .glassClickable(pressedScale = 0.96f, onClick = onClick, onLongClick = onLongClick),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(18.dp),
         elevation = 16.dp,
-        contentPadding = PaddingValues(6.dp)
+        contentPadding = PaddingValues(5.dp)
     ) {
         Column {
         Box(
@@ -387,11 +387,11 @@ fun AlbumCard(
                 }
             }
         }
-        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 6.dp)) {
+        Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 5.dp)) {
             Text(
                 text = name,
                 color = palette.primaryText,
-                fontSize = 13.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -399,7 +399,7 @@ fun AlbumCard(
             Text(
                 text = formatCount(count, "elemento", "elementos"),
                 color = palette.secondaryText,
-                fontSize = 11.5.sp
+                fontSize = 10.sp
             )
         }
         }

@@ -7,7 +7,8 @@ mkdir -p screenshots
 # Texto visible en pantalla, para dejar constancia en el registro de lo que dice la app.
 dump_text() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-  adb shell cat /sdcard/ui.xml 2>/dev/null | sed -e 's/<[^>]*>/ /g' | tr -s ' \n' ' ' | head -c 500
+  adb pull /sdcard/ui.xml /tmp/ui.txt >/dev/null 2>&1 || true
+  sed -e 's/<[^>]*>/ /g' /tmp/ui.txt 2>/dev/null | tr -s ' \n' ' ' | head -c 600
 }
 
 # --- sample photos -----------------------------------------------------------
@@ -35,6 +36,10 @@ for i in 1 2 3 4 5 6; do
 done
 
 adb install -r "$APK"
+# "Todos los archivos" concedido por adb: es lo mismo que el interruptor de
+# Ajustes. Se concede aqui para que el aviso de una sola vez no estorbe las
+# pruebas; al final se revoca y se comprueba que el aviso sale.
+adb shell appops set com.hubclub.iosgallery MANAGE_EXTERNAL_STORAGE allow || true
 adb shell pm grant com.hubclub.iosgallery android.permission.READ_MEDIA_IMAGES || true
 adb shell pm grant com.hubclub.iosgallery android.permission.READ_MEDIA_VIDEO || true
 adb shell cmd uimode night no || true
@@ -208,5 +213,74 @@ esac
 sleep 4
 adb exec-out screencap -p > screenshots/16-albumes.png
 echo "TEXTO_ALBUMES=$(dump_text)"
+
+# --- repetidas: seleccionar todas y borrar en bloque ------------------------
+ANTES=$(adb shell content query --uri content://media/external/images/media --projection _id 2>/dev/null | grep -c '_id' || true)
+echo "fotos_antes_de_borrar=$ANTES"
+adb shell am force-stop com.hubclub.iosgallery || true
+sleep 1
+adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
+sleep 10
+MASR=$(python3 ci/tap_text.py "mas" || true); MASR=$(echo "$MASR" | head -1)
+case "$MASR" in [0-9]*" "[0-9]*) adb shell input tap $MASR;; *) adb shell input tap $((W*93/100)) $((H-55));; esac
+sleep 3
+REP2=$(python3 ci/tap_text.py "fotos repetidas" || true); REP2=$(echo "$REP2" | head -1)
+echo "item_repetidas_2=$REP2"
+case "$REP2" in [0-9]*" "[0-9]*) adb shell input tap $REP2;; esac
+sleep 30
+SEL=$(python3 ci/tap_text.py "seleccionar" || true); SEL=$(echo "$SEL" | head -1)
+echo "boton_seleccionar=$SEL"
+case "$SEL" in [0-9]*" "[0-9]*) adb shell input tap $SEL;; esac
+sleep 3
+TOD=$(python3 ci/tap_text.py "todas" || true); TOD=$(echo "$TOD" | head -1)
+echo "boton_todas=$TOD"
+case "$TOD" in [0-9]*" "[0-9]*) adb shell input tap $TOD;; esac
+sleep 3
+adb exec-out screencap -p > screenshots/17-repetidas-seleccionadas.png
+echo "TEXTO_SELECCION=$(dump_text)"
+BOR2=$(python3 ci/tap_text.py "borrar" || true); BOR2=$(echo "$BOR2" | head -1)
+echo "boton_borrar=$BOR2"
+case "$BOR2" in [0-9]*" "[0-9]*) adb shell input tap $BOR2;; esac
+sleep 8
+adb exec-out screencap -p > screenshots/18-repetidas-borradas.png
+echo "TEXTO_BORRADAS=$(dump_text)"
+DESPUES=$(adb shell content query --uri content://media/external/images/media --projection _id 2>/dev/null | grep -c '_id' || true)
+echo "fotos_despues_de_borrar=$DESPUES"
+
+# --- album automatico que se queda vacio: NO debe decir "Album no disponible" -
+adb shell am force-stop com.hubclub.iosgallery || true
+sleep 1
+adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
+sleep 10
+ALBT2=$(python3 ci/tap_text.py "albumes" || true); ALBT2=$(echo "$ALBT2" | head -1)
+case "$ALBT2" in [0-9]*" "[0-9]*) adb shell input tap $ALBT2;; esac
+sleep 4
+HOY=$(python3 ci/tap_text.py "hoy" || true); HOY=$(echo "$HOY" | head -1)
+echo "album_hoy=$HOY"
+case "$HOY" in [0-9]*" "[0-9]*) adb shell input tap $HOY;; esac
+sleep 4
+adb shell input swipe $((W/6)) $((H/4)) $((W/6)) $((H/4)) 900
+sleep 2
+TODO=$(python3 ci/tap_text.py "seleccionar todo" || true); TODO=$(echo "$TODO" | head -1)
+echo "boton_seleccionar_todo=$TODO"
+case "$TODO" in [0-9]*" "[0-9]*) adb shell input tap $TODO;; esac
+sleep 2
+PRIVM=$(python3 ci/tap_text.py "mover a privada" || true); PRIVM=$(echo "$PRIVM" | head -1)
+echo "boton_mover_privada=$PRIVM"
+case "$PRIVM" in [0-9]*" "[0-9]*) adb shell input tap $PRIVM;; esac
+sleep 25
+adb exec-out screencap -p > screenshots/19-album-vacio.png
+echo "TEXTO_ALBUM_VACIO=$(dump_text)"
+
+# --- el aviso del permiso sale una sola vez ---------------------------------
+adb shell appops set com.hubclub.iosgallery MANAGE_EXTERNAL_STORAGE default || true
+adb shell pm clear com.hubclub.iosgallery || true
+sleep 1
+adb shell pm grant com.hubclub.iosgallery android.permission.READ_MEDIA_IMAGES || true
+adb shell pm grant com.hubclub.iosgallery android.permission.READ_MEDIA_VIDEO || true
+adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
+sleep 10
+adb exec-out screencap -p > screenshots/20-aviso-permiso.png
+echo "TEXTO_AVISO=$(dump_text)"
 
 ls -l screenshots
