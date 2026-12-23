@@ -25,6 +25,7 @@ class MetaStore(context: Context) {
 
     private val file = File(context.applicationContext.filesDir, "gallery_meta.json")
     private val trashDir = File(context.applicationContext.filesDir, "trash")
+    private val privateDir = File(context.applicationContext.filesDir, "privada")
     private val mutex = Mutex()
     private val _state = MutableStateFlow(load())
     val state: StateFlow<MetaState> = _state.asStateFlow()
@@ -32,6 +33,11 @@ class MetaStore(context: Context) {
     fun trashDirectory(): File {
         if (!trashDir.exists()) trashDir.mkdirs()
         return trashDir
+    }
+
+    fun privateDirectory(): File {
+        if (!privateDir.exists()) privateDir.mkdirs()
+        return privateDir
     }
 
     // ---------------------------------------------------------------- loading
@@ -82,7 +88,27 @@ class MetaStore(context: Context) {
                     )
                 }
             }
-            MetaState(favorites, albums, trash)
+            val privateItems = mutableListOf<TrashEntry>()
+            root.optJSONArray("private")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    privateItems.add(
+                        TrashEntry(
+                            id = o.optString("id"),
+                            name = o.optString("name", "Photo"),
+                            mimeType = o.optString("mimeType", "image/jpeg"),
+                            isVideo = o.optBoolean("isVideo", false),
+                            sizeBytes = o.optLong("sizeBytes"),
+                            width = o.optInt("width"),
+                            height = o.optInt("height"),
+                            dateMillis = o.optLong("dateMillis"),
+                            deletedAt = o.optLong("deletedAt"),
+                            fileName = o.optString("fileName")
+                        )
+                    )
+                }
+            }
+            MetaState(favorites, albums, trash, privateItems)
         } catch (t: Throwable) {
             MetaState()
         }
@@ -122,6 +148,24 @@ class MetaStore(context: Context) {
                 )
             }
             root.put("trash", trash)
+            val privateItems = JSONArray()
+            state.privateItems.forEach { entry ->
+                privateItems.put(
+                    JSONObject().apply {
+                        put("id", entry.id)
+                        put("name", entry.name)
+                        put("mimeType", entry.mimeType)
+                        put("isVideo", entry.isVideo)
+                        put("sizeBytes", entry.sizeBytes)
+                        put("width", entry.width)
+                        put("height", entry.height)
+                        put("dateMillis", entry.dateMillis)
+                        put("deletedAt", entry.deletedAt)
+                        put("fileName", entry.fileName)
+                    }
+                )
+            }
+            root.put("private", privateItems)
             val tmp = File(file.parentFile, "${file.name}.tmp")
             tmp.writeText(root.toString())
             if (!tmp.renameTo(file)) {
@@ -215,6 +259,16 @@ class MetaStore(context: Context) {
             entries.forEach { runCatching { File(trashDir, it.fileName).delete() } }
         }
         update { current -> current.copy(trash = current.trash.filterNot { it.id in entryIds }) }
+    }
+
+    // ------------------------------------------------------- private folder
+
+    suspend fun addPrivateEntry(entry: TrashEntry) = update { current ->
+        current.copy(privateItems = current.privateItems + entry)
+    }
+
+    suspend fun removePrivateEntry(entryId: String) = update { current ->
+        current.copy(privateItems = current.privateItems.filterNot { it.id == entryId })
     }
 
     /** Drops references to media that no longer exists on the device. */

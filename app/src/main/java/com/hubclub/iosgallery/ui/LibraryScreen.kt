@@ -24,7 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -66,6 +67,8 @@ fun LibraryScreen(
     onOpenViewer: (List<MediaItem>, Int) -> Unit,
     onSelectionActive: (Boolean) -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenPrivate: () -> Unit,
+    onMoveToPrivate: (List<MediaItem>) -> Unit,
     onOpenCustomize: () -> Unit,
     onMessage: (String) -> Unit
 ) {
@@ -81,8 +84,16 @@ fun LibraryScreen(
     var showAbout by remember { mutableStateOf(false) }
     // Years / Months / All, like the iOS Photos library switch
     var mode by rememberSaveable { mutableStateOf(2) }
-    // Hoisted so the grid keeps its place when the viewer opens and closes.
-    val gridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
+    // The position lives in the view model, so opening the viewer (or anything that
+    // rebuilds this screen) can never send the grid back to the top.
+    val gridState = rememberLazyGridState(vm.gridIndex, vm.gridOffset)
+    LaunchedEffect(gridState) {
+        snapshotFlow { gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                vm.gridIndex = index
+                vm.gridOffset = offset
+            }
+    }
     var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     var newestFirst by rememberSaveable { mutableStateOf(true) }
 
@@ -253,6 +264,14 @@ fun LibraryScreen(
                     enabled = selectedIds.isNotEmpty()
                 ) { showAlbumPicker = true }
                 SelectionAction(
+                    icon = GalleryIcons.Shield,
+                    label = "Mover a privada",
+                    enabled = selectedIds.isNotEmpty()
+                ) {
+                    onMoveToPrivate(selectedItems)
+                    exitSelection()
+                }
+                SelectionAction(
                     icon = GalleryIcons.Trash,
                     label = "Eliminar",
                     enabled = selectedIds.isNotEmpty(),
@@ -281,6 +300,7 @@ fun LibraryScreen(
                 if (newestFirst) "Orden: más antiguos primero" else "Orden: más recientes primero",
                 GalleryIcons.Restore
             ) { newestFirst = !newestFirst },
+            SheetAction("Carpeta privada", GalleryIcons.Shield) { onOpenPrivate() },
             SheetAction("Personalizar apariencia", GalleryIcons.Grid) { onOpenCustomize() },
             SheetAction("Eliminados recientemente", GalleryIcons.Trash) { onOpenTrash() },
             SheetAction("Actualizar biblioteca", GalleryIcons.Restore) {

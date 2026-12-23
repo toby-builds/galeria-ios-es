@@ -1,8 +1,12 @@
 package com.hubclub.iosgallery
 
 import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.Bundle
+import android.os.CancellationSignal
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -84,11 +88,13 @@ import com.hubclub.iosgallery.ui.GlassPanel
 import com.hubclub.iosgallery.ui.LaunchAnimation
 import com.hubclub.iosgallery.ui.LibraryScreen
 import com.hubclub.iosgallery.ui.PrimaryButton
+import com.hubclub.iosgallery.ui.PrivateScreen
 import com.hubclub.iosgallery.ui.SearchScreen
 import com.hubclub.iosgallery.ui.TrashScreen
 import com.hubclub.iosgallery.ui.ViewerRequest
 import com.hubclub.iosgallery.ui.ViewerScreen
 import com.hubclub.iosgallery.ui.glassClickable
+import com.hubclub.iosgallery.ui.rememberPrivateFlow
 import com.hubclub.iosgallery.ui.theme.GalleryTheme
 import com.hubclub.iosgallery.ui.theme.IOSGalleryTheme
 import com.hubclub.iosgallery.util.hasMediaPermission
@@ -142,6 +148,7 @@ class MainActivity : ComponentActivity() {
 private sealed interface Screen {
     data object Tabs : Screen
     data object Trash : Screen
+    data object Private : Screen
     data object Customize : Screen
     data class DeviceAlbumDetail(val bucketId: Long) : Screen
     data class ManagedAlbumDetail(val albumId: String) : Screen
@@ -185,6 +192,61 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(text)
+        }
+    }
+
+    val privateFlow = rememberPrivateFlow(vm, message)
+
+    val credentialLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) screen = Screen.Private
+    }
+
+    // The private folder only opens after the phone's own lock says yes.
+    val openPrivate: () -> Unit = openPrivate@{
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (keyguard == null || !keyguard.isDeviceSecure) {
+            message("Configura la huella o el bloqueo del teléfono para usar la carpeta privada")
+            return@openPrivate
+        }
+        val askLock: () -> Unit = {
+            val intent = keyguard.createConfirmDeviceCredentialIntent(
+                "Carpeta privada",
+                "Confirma el bloqueo del teléfono"
+            )
+            if (intent != null) credentialLauncher.launch(intent)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && activity != null) {
+            val executor = context.mainExecutor
+            runCatching {
+                val prompt = BiometricPrompt.Builder(context)
+                    .setTitle("Carpeta privada")
+                    .setSubtitle("Confirma tu huella para entrar")
+                    .setNegativeButton("Cancelar", executor) { _, _ -> }
+                    .build()
+                prompt.authenticate(
+                    CancellationSignal(),
+                    executor,
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(
+                            result: BiometricPrompt.AuthenticationResult?
+                        ) {
+                            screen = Screen.Private
+                        }
+
+                        override fun onAuthenticationError(
+                            errorCode: Int,
+                            errString: CharSequence?
+                        ) {
+                            // No fingerprint enrolled or not available: the phone's lock is enough.
+                            askLock()
+                        }
+                    }
+                )
+            }.onFailure { askLock() }
+        } else {
+            askLock()
         }
     }
 
@@ -382,6 +444,8 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                                 onSelectionActive = { librarySelection = it },
                                 onOpenCustomize = { screen = Screen.Customize },
                                 onOpenTrash = { screen = Screen.Trash },
+                                onOpenPrivate = openPrivate,
+                                onMoveToPrivate = privateFlow,
                                 onMessage = message
                             )
 
@@ -437,6 +501,14 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                         onBack = { screen = Screen.Tabs }
                     )
 
+                    Screen.Private -> PrivateScreen(
+                        entries = meta.privateItems,
+                        privateDir = File(context.filesDir, "privada"),
+                        vm = vm,
+                        onBack = { screen = Screen.Tabs },
+                        onMessage = message
+                    )
+
                     Screen.Trash -> TrashScreen(
                         entries = meta.trash,
                         trashDir = File(context.filesDir, "trash"),
@@ -460,7 +532,8 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                                 vm = vm,
                                 onBack = { screen = Screen.Tabs },
                                 onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },
-                                onMessage = message
+                                onMessage = message,
+                                onMoveToPrivate = privateFlow
                             )
                         }
                     }
@@ -484,7 +557,8 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                                 vm = vm,
                                 onBack = { screen = Screen.Tabs },
                                 onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },
-                                onMessage = message
+                                onMessage = message,
+                                onMoveToPrivate = privateFlow
                             )
                         }
                     }

@@ -55,5 +55,7 @@ data class TrashEntry(
 data class MetaState(
     val favorites: Set<Long> = emptySet(),
     val albums: List<ManagedAlbum> = emptyList(),
-    val trash: List<TrashEntry> = emptyList()
+    val trash: List<TrashEntry> = emptyList(),
+    /** Items kept in the private folder: bytes in app storage, out of every list. */
+    val privateItems: List<TrashEntry> = emptyList()
 )

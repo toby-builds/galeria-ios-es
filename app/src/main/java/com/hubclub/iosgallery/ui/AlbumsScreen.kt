@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -77,16 +78,29 @@ fun AlbumsScreen(
     var confirmDelete by remember { mutableStateOf<ManagedAlbum?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().background(palette.background)) {
-        LargeTitleBar(
-            title = "Álbumes"
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(palette.background)
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Text(
+                text = "Álbumes",
+                color = palette.primaryText,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.3).sp,
+                modifier = Modifier.weight(1f)
+            )
             CircleIconButton(
                 icon = GalleryIcons.Plus,
                 contentDescription = "Nuevo álbum",
                 onClick = { showNewAlbum = true },
                 tint = palette.accent,
                 background = palette.groupedBackground,
-                size = 32.dp,
+                size = 34.dp,
                 iconSize = 17.dp
             )
         }
@@ -368,7 +382,8 @@ fun AlbumDetailScreen(
     vm: GalleryViewModel,
     onBack: () -> Unit,
     onOpenViewer: (List<MediaItem>, Int) -> Unit,
-    onMessage: (String) -> Unit
+    onMessage: (String) -> Unit,
+    onMoveToPrivate: (List<MediaItem>) -> Unit = {}
 ) {
     val palette = GalleryTheme.palette
     var showMenu by remember { mutableStateOf(false) }
@@ -497,6 +512,21 @@ fun AlbumDetailScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .combinedClickable(enabled = selected.isNotEmpty()) { confirmDelete = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+                Text(
+                    text = "Mover a privada",
+                    color = palette.accent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .combinedClickable(enabled = selected.isNotEmpty()) {
+                            val targets = items.filter { it.id in selected }
+                            selecting = false
+                            selected = emptySet()
+                            onMoveToPrivate(targets)
+                        }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
                 Spacer(Modifier.weight(1f))

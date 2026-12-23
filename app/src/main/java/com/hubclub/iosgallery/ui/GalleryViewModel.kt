@@ -37,6 +37,10 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     private val _items = MutableStateFlow<List<MediaItem>>(emptyList())
     val items: StateFlow<List<MediaItem>> = _items.asStateFlow()
 
+    /** Where the library grid was left, so the viewer can never reset it. */
+    var gridIndex: Int = 0
+    var gridOffset: Int = 0
+
     private val _loading = MutableStateFlow(true)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
@@ -131,6 +135,52 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         val deleted = FileOps.deleteNow(context, uris)
         val consent = if (deleted < uris.size) FileOps.deleteConsent(context, uris) else null
         return TrashOutcome(entries, consent)
+    }
+
+    /**
+     * Hides items in the private folder: the bytes move into app storage, out of
+     * MediaStore, so they disappear from the library, albums, favourites and search.
+     */
+    suspend fun moveToPrivate(targets: List<MediaItem>): TrashOutcome {
+        val context = getApplication<Application>()
+        val dir = metaStore.privateDirectory()
+        val entries = mutableListOf<TrashEntry>()
+        for (item in targets) {
+            val entry = FileOps.copyIntoTrash(context, item, dir) ?: continue
+            entries.add(entry)
+            metaStore.addPrivateEntry(entry)
+        }
+        val uris = targets.map { it.uri }
+        val deleted = FileOps.deleteNow(context, uris)
+        val consent = if (deleted < uris.size) FileOps.deleteConsent(context, uris) else null
+        return TrashOutcome(entries, consent)
+    }
+
+    fun discardPrivate(entries: List<TrashEntry>) {
+        viewModelScope.launch {
+            val dir = metaStore.privateDirectory()
+            entries.forEach {
+                FileOps.deleteTrashFile(dir, it)
+                metaStore.removePrivateEntry(it.id)
+            }
+        }
+    }
+
+    fun restoreFromPrivate(entries: List<TrashEntry>, onDone: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            val dir = metaStore.privateDirectory()
+            var restored = 0
+            for (entry in entries) {
+                val ok = FileOps.restore(context, entry, dir)
+                if (ok) {
+                    metaStore.removePrivateEntry(entry.id)
+                    restored++
+                }
+            }
+            onDone(restored)
+            if (restored > 0) load(showSpinner = false)
+        }
     }
 
     fun discardTrash(entries: List<TrashEntry>) {

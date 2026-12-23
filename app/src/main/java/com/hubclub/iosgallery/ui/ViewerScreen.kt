@@ -221,84 +221,6 @@ fun ViewerScreen(
             }
         }
 
-        // ---- top chrome: light glass bar, dark glass circles -----------------
-        AnimatedVisibility(
-            visible = chromeVisible,
-            enter = fadeIn(tween(180)),
-            exit = fadeOut(tween(160)),
-            modifier = Modifier.align(Alignment.TopCenter)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 13.dp, vertical = 8.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(62.dp)
-                        .shadow(
-                            elevation = 18.dp,
-                            shape = RoundedCornerShape(30.dp),
-                            clip = false,
-                            ambientColor = Color.Black.copy(alpha = 0.30f),
-                            spotColor = Color.Black.copy(alpha = 0.35f)
-                        )
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(Color(0xFFF8F8FB))
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ViewerCircleButton(
-                        icon = GalleryIcons.Back,
-                        contentDescription = "Cerrar",
-                        onClick = onClose
-                    )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 10.dp)
-                    ) {
-                        Text(
-                            text = current.name,
-                            color = Color(0xFF111114),
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.2).sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (request.items.size > 1)
-                                "${pagerState.currentPage + 1} de ${request.items.size}"
-                            else if (current.isVideo) "Video" else "Foto",
-                            color = Color(0xFF8A8A90),
-                            fontSize = 12.sp
-                        )
-                    }
-                    ViewerCircleButton(
-                        icon = if (isFavorite) GalleryIcons.HeartFilled else GalleryIcons.Heart,
-                        contentDescription = "Favorito",
-                        onClick = {
-                            vm.toggleFavorite(current.id)
-                            onMessage(
-                                if (isFavorite) "Quitado de Favoritos"
-                                else "Añadido a Favoritos"
-                            )
-                        },
-                        tint = if (isFavorite) Color(0xFFFF375F) else Color.White
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    ViewerCircleButton(
-                        icon = GalleryIcons.More,
-                        contentDescription = "Más",
-                        onClick = { showMenu = true }
-                    )
-                }
-            }
-        }
-
         // ---- bottom chrome: dark glass action bar ----------------------------
         AnimatedVisibility(
             visible = chromeVisible,
@@ -339,6 +261,7 @@ fun ViewerScreen(
                         vm.toggleFavorite(current.id)
                     }
                     ViewerAction(GalleryIcons.Info, "Detalles") { showInfo = true }
+                    ViewerAction(GalleryIcons.More, "Más") { showMenu = true }
                     ViewerAction(GalleryIcons.Trash, "Eliminar", destructive = true) {
                         trash(listOf(current))
                         onClose()
