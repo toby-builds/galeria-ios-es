@@ -3,6 +3,7 @@ package com.hubclub.iosgallery.data
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -97,7 +98,7 @@ object FaceModels {
                 ) continue
 
                 val part = File(dir, "${spec.name}.part")
-                val failure = runCatching {
+                try {
                     download(spec.url, part) { done, total ->
                         val slice = if (total > 0) done.toFloat() / total else 0f
                         onProgress(
@@ -109,9 +110,11 @@ object FaceModels {
                     if (!sha256(part).equals(spec.sha, true)) error("El archivo llegó dañado")
                     if (target.exists()) target.delete()
                     if (!part.renameTo(target)) error("No se pudo guardar el modelo")
-                }.exceptionOrNull()
-
-                if (failure != null) {
+                } catch (cancelled: CancellationException) {
+                    // Cancelar no es fallar: se limpia y se propaga.
+                    part.delete()
+                    throw cancelled
+                } catch (failure: Throwable) {
                     part.delete()
                     return@withContext Result.Failed(
                         "No se pudo bajar el paquete de caras: " +
@@ -127,6 +130,7 @@ object FaceModels {
     }
 
     private fun download(url: String, target: File, onProgress: (Long, Long) -> Unit) {
+        // El hilo se interrumpe cuando la corrutina se cancela: se corta la lectura.
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
             readTimeout = 30_000
@@ -144,6 +148,7 @@ object FaceModels {
                     val buffer = ByteArray(64 * 1024)
                     var done = 0L
                     while (true) {
+                        if (Thread.currentThread().isInterrupted) break
                         val read = input.read(buffer)
                         if (read <= 0) break
                         output.write(buffer, 0, read)

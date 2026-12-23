@@ -5,6 +5,7 @@ import android.content.IntentSender
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hubclub.iosgallery.data.FaceIndex
+import com.hubclub.iosgallery.data.FaceModels
 import com.hubclub.iosgallery.data.FaceIndexer
 import com.hubclub.iosgallery.data.FileOps
 import com.hubclub.iosgallery.data.MediaRepository
@@ -20,6 +21,7 @@ import com.hubclub.iosgallery.model.TrashEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 data class TrashOutcome(
@@ -106,6 +108,24 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val faceIndex by lazy { FaceIndex(getApplication()) }
     val faceIndexer by lazy { FaceIndexer(getApplication(), faceIndex, viewModelScope) }
+    /** La descarga del paquete, para poder cortarla si se apaga el interruptor. */
+    private var faceDownload: Job? = null
+
+    fun downloadFaceModels(allowMetered: Boolean, onReady: () -> Unit, onNeedsConsent: () -> Unit, onError: (String) -> Unit) {
+        if (!settings.value.facesEnabled) return
+        if (FaceModels.ready(getApplication())) {
+            onReady()
+            return
+        }
+        faceDownload?.cancel()
+        faceDownload = viewModelScope.launch {
+            when (val result = FaceModels.ensure(getApplication(), allowMetered)) {
+                is FaceModels.Result.Ready -> onReady()
+                is FaceModels.Result.NeedsMeteredConsent -> onNeedsConsent()
+                is FaceModels.Result.Failed -> onError(result.message)
+            }
+        }
+    }
 
     fun startFaceIndexingIfEnabled() {
         if (!settings.value.facesEnabled) return
@@ -123,10 +143,16 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     fun faceGroups(): List<PersonGroup> =
         if (settings.value.facesEnabled) faceIndex.groups() else emptyList()
 
-    /** Al apagarlo se para la indexacion y se borra el indice. */
+    /** Al apagarlo: se corta la descarga, se para la indexacion y se borra el indice. */
     fun setFacesEnabled(value: Boolean) {
         settingsStore.setFacesEnabled(value)
-        if (value) startFaceIndexingIfEnabled() else faceIndexer.shutdown()
+        if (value) {
+            startFaceIndexingIfEnabled()
+        } else {
+            faceDownload?.cancel()
+            faceDownload = null
+            faceIndexer.shutdown()
+        }
     }
 
     fun setFacesIndexOnlyCharging(value: Boolean) {

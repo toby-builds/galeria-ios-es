@@ -231,13 +231,12 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
         } else if (FaceModels.ready(context)) {
             onReady()
         } else {
-            scope.launch {
-                when (val result = FaceModels.ensure(context, allowMetered = !settings.facesWifiOnlyDownload)) {
-                    is FaceModels.Result.Ready -> onReady()
-                    is FaceModels.Result.NeedsMeteredConsent -> showMeteredDialog = true
-                    is FaceModels.Result.Failed -> message(result.message)
-                }
-            }
+            vm.downloadFaceModels(
+                allowMetered = !settings.facesWifiOnlyDownload,
+                onReady = onReady,
+                onNeedsConsent = { showMeteredDialog = true },
+                onError = { message(it) }
+            )
         }
     }
 
@@ -434,13 +433,12 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
             onDismiss = { showMeteredDialog = false },
             onConfirm = {
                 showMeteredDialog = false
-                scope.launch {
-                    when (val result = FaceModels.ensure(context, allowMetered = true)) {
-                        is FaceModels.Result.Ready -> vm.indexFacesNow()
-                        is FaceModels.Result.Failed -> message(result.message)
-                        else -> Unit
-                    }
-                }
+                vm.downloadFaceModels(
+                    allowMetered = true,
+                    onReady = { vm.indexFacesNow() },
+                    onNeedsConsent = { showMeteredDialog = true },
+                    onError = { message(it) }
+                )
             }
         )
     }
@@ -796,7 +794,7 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                         screen = Screen.Duplicates
                     },
                     if (settings.facesEnabled) {
-                        SheetAction("Personas", GalleryIcons.Album) { screen = Screen.Faces }
+                        SheetAction("Personas", GalleryIcons.Albums) { screen = Screen.Faces }
                     } else null,
                     SheetAction("Carpeta privada", GalleryIcons.Shield) { openPrivate() },
                     SheetAction("Personalizar apariencia", GalleryIcons.Grid) {

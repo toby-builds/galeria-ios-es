@@ -26,71 +26,88 @@ data class PersonGroup(
 
 /**
  * Guarda las huellas y arma los grupos.
- * Archivo: filesDir/caras/indice.json. Se escribe a un temporal y se renombra,
- * asi un corte a mitad no deja el indice roto.
+ *
+ * Archivo: filesDir/caras/indice.json. Se escribe a un temporal y se renombra
+ * encima (renameTo reemplaza de forma atomica en Android), asi que un corte a
+ * mitad no pierde el indice que ya habia.
+ *
+ * Todo el estado va bajo `lock`: lo escribe el indexador en un hilo de trabajo y
+ * lo lee la pantalla en el hilo principal.
  */
 class FaceIndex(context: Context) {
 
     private val file = File(context.filesDir, "caras/indice.json").apply { parentFile?.mkdirs() }
     private val saveGate = Mutex()
+    private val lock = Any()
 
     private val records = LinkedHashMap<String, FaceRecord>()
-    /** Fotos ya revisadas en las que no habia ninguna cara. */
-    private val emptyPhotos = LinkedHashSet<Long>()
+    /** Fotos ya terminadas: con caras guardadas o revisadas sin ninguna. */
+    private val processedPhotos = LinkedHashSet<Long>()
 
     init {
         load()
     }
 
-    fun faceCount(): Int = records.size
+    fun faceCount(): Int = synchronized(lock) { records.size }
 
-    fun processedCount(): Int = records.values.map { it.photoId }.distinct().size + emptyPhotos.size
+    fun processedCount(): Int = synchronized(lock) { processedPhotos.size }
 
-    fun has(photoId: Long): Boolean =
-        emptyPhotos.contains(photoId) || records.values.any { it.photoId == photoId }
+    /** Una foto a medias NO cuenta como hecha: si se corto, se vuelve a intentar. */
+    fun has(photoId: Long): Boolean = synchronized(lock) { processedPhotos.contains(photoId) }
 
-    fun add(record: FaceRecord) {
-        records[record.id] = record
-        emptyPhotos.remove(record.photoId)
-    }
-
-    fun markEmpty(photoId: Long) {
-        if (records.values.none { it.photoId == photoId }) emptyPhotos.add(photoId)
+    /**
+     * Guarda las caras de una foto y la marca terminada, todo de una vez. Si la
+     * foto tenia cuatro caras y se corto en la segunda, no se guarda nada de ella.
+     */
+    fun commitPhoto(photoId: Long, faces: List<FloatArray>) {
+        synchronized(lock) {
+            for (vector in faces) {
+                val record = FaceRecord(UUID.randomUUID().toString(), photoId, vector)
+                records[record.id] = record
+            }
+            processedPhotos.add(photoId)
+        }
     }
 
     /** Quita las huellas de fotos que ya no existen en la biblioteca. */
     fun prune(validPhotoIds: Set<Long>) {
-        val toRemove = records.values.filter { it.photoId !in validPhotoIds }.map { it.id }
-        toRemove.forEach { records.remove(it) }
-        emptyPhotos.retainAll(validPhotoIds)
+        synchronized(lock) {
+            val toRemove = records.values.filter { it.photoId !in validPhotoIds }.map { it.id }
+            toRemove.forEach { records.remove(it) }
+            processedPhotos.retainAll(validPhotoIds)
+        }
     }
 
     fun clear() {
-        records.clear()
-        emptyPhotos.clear()
+        synchronized(lock) {
+            records.clear()
+            processedPhotos.clear()
+        }
     }
 
     suspend fun save() = saveGate.withLock {
-        val faces = JSONArray()
-        for (record in records.values) {
-            val item = JSONObject()
-            item.put("id", record.id)
-            item.put("photoId", record.photoId)
-            val vector = JSONArray()
-            for (value in record.embedding) vector.put(value.toDouble())
-            item.put("embedding", vector)
-            faces.put(item)
+        val root = synchronized(lock) {
+            val faces = JSONArray()
+            for (record in records.values) {
+                val item = JSONObject()
+                item.put("id", record.id)
+                item.put("photoId", record.photoId)
+                val vector = JSONArray()
+                for (value in record.embedding) vector.put(value.toDouble())
+                item.put("embedding", vector)
+                faces.put(item)
+            }
+            val done = JSONArray()
+            for (photoId in processedPhotos) done.put(photoId)
+            JSONObject()
+                .put("version", 3)
+                .put("faces", faces)
+                .put("processedPhotos", done)
         }
-        val empty = JSONArray()
-        for (photoId in emptyPhotos) empty.put(photoId)
-        val root = JSONObject()
-            .put("version", 2)
-            .put("faces", faces)
-            .put("emptyPhotos", empty)
 
         val temporary = File(file.parentFile, file.name + ".tmp")
         temporary.writeText(root.toString())
-        if (file.exists()) file.delete()
+        // renameTo reemplaza el destino; NO se borra antes, para no quedarse sin nada
         if (!temporary.renameTo(file)) {
             temporary.copyTo(file, overwrite = true)
             temporary.delete()
@@ -113,8 +130,14 @@ class FaceIndex(context: Context) {
                 )
                 records[record.id] = record
             }
-            val empty = root.optJSONArray("emptyPhotos") ?: JSONArray()
-            for (i in 0 until empty.length()) emptyPhotos.add(empty.getLong(i))
+            val done = root.optJSONArray("processedPhotos")
+                ?: root.optJSONArray("emptyPhotos")
+                ?: JSONArray()
+            for (i in 0 until done.length()) processedPhotos.add(done.getLong(i))
+            // version 2 no guardaba las fotos con caras como terminadas
+            if (root.optInt("version", 2) < 3) {
+                for (record in records.values) processedPhotos.add(record.photoId)
+            }
         }
     }
 
@@ -122,12 +145,17 @@ class FaceIndex(context: Context) {
      * Agrupa por parecido. Cada cara se compara con el centro del grupo al que
      * mas se parece; si no llega al umbral, empieza un grupo nuevo. Despues se
      * tiran los grupos con menos de `minimumPhotos` fotos distintas.
+     *
+     * 0.62 y 2 fotos son PROVISIONALES: medidos con fotos de prueba, no con la
+     * biblioteca de Toby.
      */
-    fun groups(similarity: Float = 0.62f, minimumPhotos: Int = 3): List<PersonGroup> {
+    fun groups(similarity: Float = 0.62f, minimumPhotos: Int = 2): List<PersonGroup> {
         class Cluster(val members: MutableList<FaceRecord>, var centroid: FloatArray)
 
+        val snapshot = synchronized(lock) { records.values.toList() }
+
         val clusters = ArrayList<Cluster>()
-        for (record in records.values) {
+        for (record in snapshot) {
             var best: Cluster? = null
             var bestScore = -1f
             for (cluster in clusters) {

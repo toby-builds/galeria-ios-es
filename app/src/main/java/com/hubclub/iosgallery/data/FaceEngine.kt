@@ -118,14 +118,13 @@ class FaceEngine(context: Context) {
             val padX = (640 - scaledWidth) / 2f
             val padY = (640 - scaledHeight) / 2f
 
+            val scaled = Bitmap.createScaledBitmap(original, scaledWidth, scaledHeight, true)
             val canvasBitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888)
             Canvas(canvasBitmap).apply {
                 drawColor(android.graphics.Color.BLACK)
-                drawBitmap(
-                    Bitmap.createScaledBitmap(original, scaledWidth, scaledHeight, true),
-                    padX, padY, Paint(Paint.FILTER_BITMAP_FLAG)
-                )
+                drawBitmap(scaled, padX, padY, Paint(Paint.FILTER_BITMAP_FLAG))
             }
+            if (scaled != original) scaled.recycle()
 
             val argb = IntArray(640 * 640)
             canvasBitmap.getPixels(argb, 0, 640, 0, 0, 640, 640)
@@ -149,8 +148,6 @@ class FaceEngine(context: Context) {
                     decodeYunet(output, scale, padX, padY)
                 }
             }
-        } finally {
-            // nada más que soltar: los bitmaps ya se reciclaron
         }
     }
 
@@ -313,15 +310,28 @@ class FaceEngine(context: Context) {
      * los ojos a 38.3 px.
      */
     private fun align(bitmap: Bitmap, box: FaceBox): Bitmap? = runCatching {
-        val dx = box.rightEyeX - box.leftEyeX
-        val dy = box.rightEyeY - box.leftEyeY
+        // YuNet devuelve primero el ojo derecho del sujeto, que en la imagen
+        // suele quedar a la izquierda. Se ordenan los dos por su x para que el
+        // recorte salga siempre derecho, aunque la foto venga girada.
+        val leftEye: Pair<Float, Float>
+        val rightEye: Pair<Float, Float>
+        if (box.leftEyeX <= box.rightEyeX) {
+            leftEye = box.leftEyeX to box.leftEyeY
+            rightEye = box.rightEyeX to box.rightEyeY
+        } else {
+            leftEye = box.rightEyeX to box.rightEyeY
+            rightEye = box.leftEyeX to box.leftEyeY
+        }
+
+        val dx = rightEye.first - leftEye.first
+        val dy = rightEye.second - leftEye.second
         val eyeDistance = sqrt(dx * dx + dy * dy)
         if (eyeDistance < 1f) return@runCatching null
 
         val angle = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())).toFloat()
         val scale = 38.3f / eyeDistance
-        val eyeCenterX = (box.leftEyeX + box.rightEyeX) / 2f
-        val eyeCenterY = (box.leftEyeY + box.rightEyeY) / 2f
+        val eyeCenterX = (leftEye.first + rightEye.first) / 2f
+        val eyeCenterY = (leftEye.second + rightEye.second) / 2f
 
         val matrix = Matrix()
         matrix.postTranslate(-eyeCenterX, -eyeCenterY)

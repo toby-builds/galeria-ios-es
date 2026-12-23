@@ -18,12 +18,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.UUID
 
 /**
  * La regla estricta de Toby: la indexacion automatica corre SOLO con el cargador
- * conectado y se corta en el acto al desconectarlo. La manual la lanza el
- * cuando quiera, con o sin cargador.
+ * conectado y se corta en el acto al desconectarlo. La manual la lanza el cuando
+ * quiera, con o sin cargador.
+ *
+ * Cada tanda lleva un numero (token). Solo la tanda duena del token puede
+ * limpiar la referencia del trabajo, asi que arrancar una nueva mientras la
+ * anterior muere no deja a nadie huerfano.
  */
 class FaceIndexer(
     private val context: Context,
@@ -46,6 +49,7 @@ class FaceIndexer(
 
     private val gate = Mutex()
     private var job: Job? = null
+    private var token: Int = 0
     private var receiver: BroadcastReceiver? = null
 
     fun isPlugged(): Boolean {
@@ -87,6 +91,7 @@ class FaceIndexer(
         }
         if (!manual) watchCharger()
 
+        val myToken = ++token
         job = scope.launch(Dispatchers.Default) {
             gate.withLock {
                 val engine = FaceEngine(context)
@@ -107,16 +112,13 @@ class FaceIndexer(
                             return@withLock
                         }
                         val faces = engine.facesOf(context, item.uri)
-                        if (faces.isEmpty()) {
-                            index.markEmpty(item.id)
-                        } else {
-                            // TODAS las caras, no solo la mas grande
-                            for (face in faces) {
-                                engine.embeddingOf(context, item.uri, face)?.let { vector ->
-                                    index.add(FaceRecord(UUID.randomUUID().toString(), item.id, vector))
-                                }
-                            }
+                        val vectors = ArrayList<FloatArray>(faces.size)
+                        for (face in faces) {
+                            // Si esto se cancela a mitad, la foto NO se marca hecha
+                            ensureActive()
+                            engine.embeddingOf(context, item.uri, face)?.let { vectors.add(it) }
                         }
+                        index.commitPhoto(item.id, vectors)
                         done++
                         if (done % 5 == 0) {
                             index.save()
@@ -147,25 +149,40 @@ class FaceIndexer(
                 } finally {
                     // Aqui ya no hay ninguna inferencia en curso.
                     engine.close()
-                    unwatchCharger()
-                    job = null
+                    if (myToken == token) {
+                        unwatchCharger()
+                        job = null
+                    }
                 }
             }
         }
     }
 
+    /** Corta la tanda en curso. La referencia la limpia el finally de ESA tanda. */
     fun stop(message: String = "Indexacion detenida") {
+        token++
         job?.cancel()
-        job = null
         unwatchCharger()
         _progress.value = _progress.value.copy(running = false, message = message)
     }
 
-    /** Cierra todo cuando el interruptor se apaga. */
-    fun shutdown() {
-        stop("Personas esta apagado")
-        index.clear()
-        scope.launch { index.save() }
+    /**
+     * Apagar Personas: se para la tanda, se ESPERA a que muera (para que no
+     * vuelva a guardar despues), y solo entonces se borra el indice.
+     */
+    fun shutdown(onDone: () -> Unit = {}) {
+        token++
+        val dying = job
+        job = null
+        dying?.cancel()
+        unwatchCharger()
+        _progress.value = Progress(message = "Personas esta apagado")
+        scope.launch {
+            runCatching { dying?.join() }
+            index.clear()
+            index.save()
+            onDone()
+        }
     }
 
     private fun watchCharger() {
