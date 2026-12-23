@@ -399,7 +399,9 @@ fun DuplicatesScreen(
                 ),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxSize()
+                // weight y no fillMaxSize: si no, la barra de "Borrar" queda
+                // debajo del borde de la pantalla y no se puede tocar.
+                modifier = Modifier.weight(1f)
             ) {
                 item(span = { GridItemSpan(3) }) {
                     Text(
