@@ -119,6 +119,20 @@ fun AlbumsScreen(
             )
             if (selecting) {
                 Text(
+                    text = "Todas",
+                    color = palette.accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .combinedClickable(onClick = {
+                            // todos los que se pueden borrar, de una vez
+                            picked = managedAlbums.map { it.id }.toSet()
+                            pickedOther = emptySet()
+                        })
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+                Text(
                     text = "Listo",
                     color = palette.accent,
                     fontSize = 14.sp,
@@ -133,6 +147,18 @@ fun AlbumsScreen(
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             } else {
+                if (managedAlbums.isNotEmpty()) {
+                    Text(
+                        text = "Seleccionar",
+                        color = palette.accent,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .combinedClickable(onClick = { selecting = true })
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
                 CircleIconButton(
                     icon = GalleryIcons.Plus,
                     contentDescription = "Nuevo álbum",

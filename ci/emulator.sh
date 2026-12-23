@@ -343,16 +343,14 @@ echo "album_1=$P1"
 case "$P1" in
   [0-9]*" "[0-9]*) PX=$(echo $P1|cut -d' ' -f1); PY3=$(echo $P1|cut -d' ' -f2); adb shell input swipe $PX $PY3 $PX $PY3 900;;
 esac
+SELB=$(python3 ci/tap_text.py "seleccionar" || true); SELB=$(echo "$SELB" | head -1)
+echo "boton_seleccionar_albumes=$SELB"
+case "$SELB" in [0-9]*" "[0-9]*) adb shell input tap $SELB;; esac
 sleep 2
-if [ "$P1" != "NOFOUND" ] && [ -n "$P1" ]; then
-  AX=$(echo $P1 | cut -d' ' -f1); AY=$(echo $P1 | cut -d' ' -f2)
-  DX=$((W*103/320))
-  adb shell input tap $((AX+DX)) $AY
-  sleep 1
-  adb shell input tap $((AX+2*DX)) $AY
-  sleep 1
-  echo "marcados_tres_en=$AX,$AY paso=$DX"
-fi
+TODB=$(python3 ci/tap_text.py "todas" || true); TODB=$(echo "$TODB" | head -1)
+echo "boton_todas_albumes=$TODB"
+case "$TODB" in [0-9]*" "[0-9]*) adb shell input tap $TODB;; esac
+sleep 2
 adb exec-out screencap -p > screenshots/25-tres-seleccionados.png
 BORB=$(python3 ci/tap_text.py "borrar" || true); BORB=$(echo "$BORB" | head -1)
 echo "boton_borrar_tres=$BORB"
