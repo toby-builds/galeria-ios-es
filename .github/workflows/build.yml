@@ -26,7 +26,7 @@ jobs:
           cp ci/debug.keystore "$HOME/.android/debug.keystore"
 
       - name: Build release APK
-        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+        run: chmod +x gradlew && ./gradlew :app:assembleRelease --no-daemon --stacktrace
 
       - name: Collect APK
         run: |
