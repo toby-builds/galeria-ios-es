@@ -85,6 +85,24 @@ else
   echo "REJILLA_TRAS_VISOR=CAMBIO_AL_SALIR"
 fi
 
+# --- 1b) la pantalla de fotos borrosas ----------------------------------------
+MASB=$(python3 ci/tap_text.py "mas" || true); MASB=$(echo "$MASB" | head -1)
+echo "boton_mas_borrosas=$MASB"
+case "$MASB" in
+  [0-9]*" "[0-9]*) adb shell input tap $MASB;;
+  *) adb shell input tap $((W*93/100)) $((H-55));;
+esac
+sleep 3
+BOR=$(python3 ci/tap_text.py "fotos borrosas" || true); BOR=$(echo "$BOR" | head -1)
+echo "item_borrosas=$BOR"
+case "$BOR" in
+  [0-9]*" "[0-9]*) adb shell input tap $BOR;;
+esac
+sleep 25
+adb exec-out screencap -p > screenshots/03b-borrosas.png
+adb shell input keyevent 4
+sleep 2
+
 # --- 2) selection, "A privada" y la carpeta privada ---------------------------
 adb shell input swipe $((W/5)) $((H*3/10)) $((W/5)) $((H*3/10)) 900
 sleep 2
@@ -129,9 +147,9 @@ adb exec-out screencap -p > screenshots/08-vuelta-a-fotos.png
 
 # --- dark mode ---------------------------------------------------------------
 adb shell cmd uimode night yes
-sleep 5
-adb shell input keyevent 4
-sleep 2
+sleep 3
+adb shell am start -W -n com.hubclub.iosgallery/.MainActivity >/dev/null 2>&1 || true
+sleep 8
 adb exec-out screencap -p > screenshots/09-oscuro.png
 adb shell input tap $((W/5)) $((H*3/10))
 sleep 1
