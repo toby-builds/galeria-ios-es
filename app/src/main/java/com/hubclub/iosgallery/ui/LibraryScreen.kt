@@ -65,7 +65,10 @@ fun LibraryScreen(
     albums: List<ManagedAlbum>,
     bottomBarHeight: Dp,
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
-    menuTick: Int,
+    favoritesOnly: Boolean,
+    onFavoritesOnlyChange: (Boolean) -> Unit,
+    newestFirst: Boolean,
+    onNewestFirstChange: (Boolean) -> Unit,
     vm: GalleryViewModel,
     onOpenViewer: (List<MediaItem>, Int) -> Unit,
     onSelectionActive: (Boolean) -> Unit,
@@ -80,15 +83,11 @@ fun LibraryScreen(
 
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    var showMenu by remember { mutableStateOf(false) }
     var showAlbumPicker by remember { mutableStateOf(false) }
     var showNewAlbum by remember { mutableStateOf(false) }
     var pendingAlbumName by remember { mutableStateOf("") }
-    var showAbout by remember { mutableStateOf(false) }
     // Years / Months / All, like the iOS Photos library switch
     var mode by rememberSaveable { mutableStateOf(2) }
-    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
-    var newestFirst by rememberSaveable { mutableStateOf(true) }
 
     val trash = rememberTrashFlow(vm, onMessage)
 
@@ -105,11 +104,6 @@ fun LibraryScreen(
     }
 
     BackHandler(enabled = selectionMode) { exitSelection() }
-
-    // The dock's menu tile lives in the bottom bar, so it asks this screen to open its sheet.
-    LaunchedEffect(menuTick) {
-        if (menuTick > 0 && !selectionMode) showMenu = true
-    }
 
     val visible = remember(items, favoritesOnly, newestFirst) {
         val base = if (favoritesOnly) items.filter { it.id in favorites } else items
@@ -325,42 +319,6 @@ fun LibraryScreen(
     }
 
     }
-
-    // ---- overflow menu -------------------------------------------------------
-    GalleryActionSheet(
-        visible = showMenu,
-        title = "iOS Gallery",
-        actions = listOf(
-            SheetAction(
-                if (favoritesOnly) "Mostrar todas las fotos" else "Mostrar solo favoritos",
-                GalleryIcons.Heart
-            ) { favoritesOnly = !favoritesOnly },
-            SheetAction(
-                if (newestFirst) "Orden: más antiguos primero" else "Orden: más recientes primero",
-                GalleryIcons.Restore
-            ) { newestFirst = !newestFirst },
-            SheetAction("Carpeta privada", GalleryIcons.Shield) { onOpenPrivate() },
-            SheetAction("Personalizar apariencia", GalleryIcons.Grid) { onOpenCustomize() },
-            SheetAction("Eliminados recientemente", GalleryIcons.Trash) { onOpenTrash() },
-            SheetAction("Actualizar biblioteca", GalleryIcons.Restore) {
-                vm.refresh()
-                onMessage("Biblioteca actualizada")
-            },
-            SheetAction("Acerca de y privacidad", GalleryIcons.Shield) { showAbout = true }
-        ),
-        onDismiss = { showMenu = false }
-    )
-
-    GalleryActionSheet(
-        visible = showAbout,
-        title = "iOS Gallery",
-        actions = listOf(
-            SheetAction("Totalmente sin conexión · sin permiso de internet", GalleryIcons.Shield) {},
-            SheetAction("Sin cuentas, anuncios, rastreadores ni sincronización", GalleryIcons.Shield) {},
-            SheetAction("Tus archivos nunca salen de este dispositivo", GalleryIcons.Shield) {}
-        ),
-        onDismiss = { showAbout = false }
-    )
 
     // ---- add-to-album picker -------------------------------------------------
     AlbumPickerSheet(

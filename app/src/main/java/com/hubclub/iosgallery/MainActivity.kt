@@ -81,6 +81,8 @@ import com.hubclub.iosgallery.ui.AlbumsScreen
 import com.hubclub.iosgallery.ui.CustomizeScreen
 import com.hubclub.iosgallery.ui.EmptyState
 import com.hubclub.iosgallery.ui.FavoritesScreen
+import com.hubclub.iosgallery.ui.GalleryActionSheet
+import com.hubclub.iosgallery.ui.SheetAction
 import com.hubclub.iosgallery.ui.GalleryBottomBar
 import com.hubclub.iosgallery.ui.GalleryIcons
 import com.hubclub.iosgallery.ui.GalleryTab
@@ -179,7 +181,12 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
     var screen by remember { mutableStateOf<Screen>(Screen.Tabs) }
     var viewer by remember { mutableStateOf<ViewerRequest?>(null) }
     var librarySelection by remember { mutableStateOf(false) }
-    var menuTick by remember { mutableStateOf(0) }
+    // El menu vive aqui, no en LibraryScreen: asi se abre igual desde las cuatro
+    // pestanas y el toque no depende de que otra pantalla este compuesta.
+    var showMenu by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    var newestFirst by rememberSaveable { mutableStateOf(true) }
     var showLaunch by rememberSaveable { mutableStateOf(true) }
     var closing by remember { mutableStateOf(false) }
     // The content only carries a graphics layer while it is actually animating: a
@@ -447,7 +454,10 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                                 albums = meta.albums,
                                 bottomBarHeight = BottomBarHeight,
                                 gridState = libraryGridState,
-                                menuTick = menuTick,
+                                favoritesOnly = favoritesOnly,
+                                onFavoritesOnlyChange = { favoritesOnly = it },
+                                newestFirst = newestFirst,
+                                onNewestFirstChange = { newestFirst = it },
                                 vm = vm,
                                 onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },
                                 onSelectionActive = { librarySelection = it },
@@ -584,13 +594,48 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                     current = tab,
                     onSelect = { tab = it },
                     scale = settings.dockScale,
-                    onMenu = if (tab == GalleryTab.Library) {
-                        { menuTick += 1 }
-                    } else {
-                        null
-                    }
+                    onMenu = { showMenu = true }
                 )
             }
+
+            GalleryActionSheet(
+                visible = showMenu,
+                title = "iOS Gallery",
+                actions = listOf(
+                    SheetAction(
+                        if (favoritesOnly) "Mostrar todas las fotos" else "Mostrar solo favoritos",
+                        GalleryIcons.Heart
+                    ) { favoritesOnly = !favoritesOnly },
+                    SheetAction(
+                        if (newestFirst) "Orden: más antiguos primero" else "Orden: más recientes primero",
+                        GalleryIcons.Restore
+                    ) { newestFirst = !newestFirst },
+                    SheetAction("Carpeta privada", GalleryIcons.Shield) { openPrivate() },
+                    SheetAction("Personalizar apariencia", GalleryIcons.Grid) {
+                        screen = Screen.Customize
+                    },
+                    SheetAction("Eliminados recientemente", GalleryIcons.Trash) {
+                        screen = Screen.Trash
+                    },
+                    SheetAction("Actualizar biblioteca", GalleryIcons.Restore) {
+                        vm.refresh()
+                        message("Biblioteca actualizada")
+                    },
+                    SheetAction("Acerca de y privacidad", GalleryIcons.Shield) { showAbout = true }
+                ),
+                onDismiss = { showMenu = false }
+            )
+
+            GalleryActionSheet(
+                visible = showAbout,
+                title = "iOS Gallery",
+                actions = listOf(
+                    SheetAction("Totalmente sin conexión · sin permiso de internet", GalleryIcons.Shield) {},
+                    SheetAction("Sin cuentas, anuncios, rastreadores ni sincronización", GalleryIcons.Shield) {},
+                    SheetAction("Tus archivos nunca salen de este dispositivo", GalleryIcons.Shield) {}
+                ),
+                onDismiss = { showAbout = false }
+            )
 
             SnackbarHost(
                 hostState = snackbarHostState,

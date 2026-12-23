@@ -880,8 +880,14 @@ fun GalleryActionSheet(
     val palette = GalleryTheme.palette
     val glass = GalleryTheme.glass
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    // La hoja se cierra siempre por su propio estado: asi no puede quedarse
+    // "visible pero escondida" ni cerrarse antes de terminar de entrar.
+    val close: () -> Unit = {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+    }
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         sheetState = sheetState,
         containerColor = Color.Transparent,
         scrimColor = palette.scrim.copy(alpha = 0.45f),
@@ -924,7 +930,7 @@ fun GalleryActionSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .glassClickable(pressedScale = 0.98f, onClick = {
-                                onDismiss()
+                                close()
                                 action.onClick()
                             })
                             .padding(horizontal = 24.dp, vertical = 14.dp),
@@ -956,7 +962,7 @@ fun GalleryActionSheet(
                             Color.White.copy(alpha = 0.35f),
                             RoundedCornerShape(18.dp)
                         )
-                        .glassClickable(pressedScale = 0.97f, onClick = onDismiss)
+                        .glassClickable(pressedScale = 0.97f, onClick = close)
                         .padding(vertical = 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
