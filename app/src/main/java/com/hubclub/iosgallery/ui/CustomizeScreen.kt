@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +48,9 @@ fun CustomizeScreen(
     onGlassOpacity: (Float) -> Unit,
     onThemeMode: (String) -> Unit,
     onGridColumns: (Int) -> Unit,
+    onFacesEnabled: (Boolean) -> Unit,
+    onFacesOnlyCharging: (Boolean) -> Unit,
+    onFacesWifiOnly: (Boolean) -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -111,6 +115,34 @@ fun CustomizeScreen(
                         scale = settings.dockScale
                     )
                 }
+            }
+
+            // ---- funciones inteligentes ---------------------------------------
+            SettingsCard(
+                title = "Funciones inteligentes",
+                value = if (settings.facesEnabled) "Encendidas" else "Apagadas",
+                hint = "Cada función se puede apagar por separado. Apagada, no vuelve a salir."
+            ) {
+                SwitchRow(
+                    title = "Personas",
+                    subtitle = "Agrupa las caras de tus fotos. Todo dentro del teléfono.",
+                    checked = settings.facesEnabled,
+                    onCheckedChange = onFacesEnabled
+                )
+                SwitchRow(
+                    title = "Indexar solo con el cargador",
+                    subtitle = "Si lo desconectas, se detiene en el acto.",
+                    checked = settings.facesIndexOnlyCharging,
+                    enabled = settings.facesEnabled,
+                    onCheckedChange = onFacesOnlyCharging
+                )
+                SwitchRow(
+                    title = "Bajar el modelo solo por Wi-Fi",
+                    subtitle = "Con datos móviles la app te pregunta antes.",
+                    checked = settings.facesWifiOnlyDownload,
+                    enabled = settings.facesEnabled,
+                    onCheckedChange = onFacesWifiOnly
+                )
             }
 
             // ---- dock size ---------------------------------------------------
@@ -232,6 +264,42 @@ private fun sliderColors() = SliderDefaults.colors(
     activeTrackColor = GalleryTheme.palette.accent,
     inactiveTrackColor = GalleryTheme.palette.accent.copy(alpha = 0.18f)
 )
+
+@Composable
+private fun SwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val palette = GalleryTheme.palette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = if (enabled) palette.primaryText else palette.tertiaryText,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = subtitle,
+                color = palette.secondaryText,
+                fontSize = 12.sp
+            )
+        }
+        Switch(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = onCheckedChange
+        )
+    }
+}
 
 @Composable
 private fun SettingsCard(

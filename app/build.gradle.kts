@@ -72,6 +72,10 @@ android {
 }
 
 dependencies {
+    // Modelos dentro del telefono. ONNX Runtime, licencia MIT, no es de Google.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+
     implementation(platform("androidx.compose:compose-bom:2024.10.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")

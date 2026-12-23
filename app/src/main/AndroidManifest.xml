@@ -28,9 +28,12 @@
         Strip the network-state permission that some libraries merge in. iOS Gallery
         does not need it: it never touches the network.
     -->
-    <uses-permission
-        android:name="android.permission.ACCESS_NETWORK_STATE"
-        tools:node="remove" />
+    <!--
+        Opcion B de Toby: internet SOLO para bajar una vez el paquete de caras.
+        El unico codigo que abre una conexion es FaceModels.download.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Android 12L and older broad media read access -->
     <uses-permission

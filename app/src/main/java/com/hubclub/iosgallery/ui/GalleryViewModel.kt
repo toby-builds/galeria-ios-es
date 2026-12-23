@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.IntentSender
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hubclub.iosgallery.data.FaceIndex
+import com.hubclub.iosgallery.data.FaceIndexer
 import com.hubclub.iosgallery.data.FileOps
 import com.hubclub.iosgallery.data.MediaRepository
 import com.hubclub.iosgallery.data.MetaStore
@@ -12,6 +14,7 @@ import com.hubclub.iosgallery.data.SettingsStore
 import com.hubclub.iosgallery.model.DeviceAlbum
 import com.hubclub.iosgallery.model.ManagedAlbum
 import com.hubclub.iosgallery.model.MediaItem
+import com.hubclub.iosgallery.data.PersonGroup
 import com.hubclub.iosgallery.model.MetaState
 import com.hubclub.iosgallery.model.TrashEntry
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +53,7 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             purgeExpiredTrash()
             load(showSpinner = true)
+            startFaceIndexingIfEnabled()
         }
     }
 
@@ -97,6 +101,40 @@ class GalleryViewModel(app: Application) : AndroidViewModel(app) {
     fun setGridColumns(value: Int) = settingsStore.setGridColumns(value)
 
     fun setAllFilesAsked() = settingsStore.setAllFilesAsked()
+
+    // ------------------------------------------------------------------ caras
+
+    private val faceIndex by lazy { FaceIndex(getApplication()) }
+    val faceIndexer by lazy { FaceIndexer(getApplication(), faceIndex, viewModelScope) }
+
+    fun startFaceIndexingIfEnabled() {
+        if (!settings.value.facesEnabled) return
+        val current = _items.value
+        faceIndex.prune(current.map { it.id }.toSet())
+        if (settings.value.facesIndexOnlyCharging) faceIndexer.startAutomatic(current)
+        else faceIndexer.startManual(current)
+    }
+
+    fun indexFacesNow() {
+        if (!settings.value.facesEnabled) return
+        faceIndexer.startManual(_items.value)
+    }
+
+    fun faceGroups(): List<PersonGroup> =
+        if (settings.value.facesEnabled) faceIndex.groups() else emptyList()
+
+    /** Al apagarlo se para la indexacion y se borra el indice. */
+    fun setFacesEnabled(value: Boolean) {
+        settingsStore.setFacesEnabled(value)
+        if (value) startFaceIndexingIfEnabled() else faceIndexer.shutdown()
+    }
+
+    fun setFacesIndexOnlyCharging(value: Boolean) {
+        settingsStore.setFacesIndexOnlyCharging(value)
+        if (value) faceIndexer.stop("Solo se indexa con el cargador conectado")
+    }
+
+    fun setFacesWifiOnlyDownload(value: Boolean) = settingsStore.setFacesWifiOnlyDownload(value)
 
     fun resetSettings() = settingsStore.reset()
 

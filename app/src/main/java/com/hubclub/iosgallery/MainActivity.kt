@@ -69,6 +69,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.os.Build
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -105,6 +108,7 @@ import com.hubclub.iosgallery.ui.rememberPrivateFlow
 import com.hubclub.iosgallery.ui.theme.GalleryTheme
 import com.hubclub.iosgallery.ui.theme.IOSGalleryTheme
 import com.hubclub.iosgallery.util.groupByDate
+import com.hubclub.iosgallery.data.FaceModels
 import com.hubclub.iosgallery.util.hasAllFilesAccess
 import com.hubclub.iosgallery.util.requestAllFilesAccess
 import com.hubclub.iosgallery.util.hasMediaPermission
@@ -162,6 +166,7 @@ private sealed interface Screen {
     data object Customize : Screen
     data object Blurry : Screen
     data object Duplicates : Screen
+    data object Faces : Screen
     data class DayAlbum(val label: String) : Screen
     data class DeviceAlbumDetail(val bucketId: Long) : Screen
     data class ManagedAlbumDetail(val albumId: String) : Screen
@@ -217,6 +222,46 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
     }
 
     val privateFlow = rememberPrivateFlow(vm, message)
+
+    // ---- caras: descarga unica del paquete, con la pregunta de datos moviles ----
+    var showMeteredDialog by remember { mutableStateOf(false) }
+    val requestFaceModels: (() -> Unit) -> Unit = { onReady ->
+        if (!settings.facesEnabled) {
+            message("Personas está apagado")
+        } else if (FaceModels.ready(context)) {
+            onReady()
+        } else {
+            scope.launch {
+                when (val result = FaceModels.ensure(context, allowMetered = !settings.facesWifiOnlyDownload)) {
+                    is FaceModels.Result.Ready -> onReady()
+                    is FaceModels.Result.NeedsMeteredConsent -> showMeteredDialog = true
+                    is FaceModels.Result.Failed -> message(result.message)
+                }
+            }
+        }
+    }
+
+    // Al conectar el cargador: si está encendido y la preferencia lo pide, arranca.
+    DisposableEffect(settings.facesEnabled, settings.facesIndexOnlyCharging) {
+        val filter = IntentFilter(android.content.Intent.ACTION_POWER_CONNECTED)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, intent: android.content.Intent?) {
+                vm.startFaceIndexingIfEnabled()
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            context.registerReceiver(receiver, filter)
+        }
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+
+    // Si el interruptor se apaga, la pantalla de Personas no puede quedarse abierta.
+    LaunchedEffect(settings.facesEnabled) {
+        if (!settings.facesEnabled && screen == Screen.Faces) screen = Screen.Tabs
+    }
 
     val credentialLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -380,6 +425,26 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
 
     // Una sola vez en la vida de la app: explicar el permiso que quita el
     // "¿Deseas permitir que iOS Gallery borre esta foto?" de cada borrado.
+    if (showMeteredDialog) {
+        ConfirmDialog(
+            title = "No estás en Wi-Fi",
+            message = "Bajar el paquete de caras con datos móviles consume más datos. ¿Quieres hacerlo igual?",
+            confirmLabel = "Bajar igual",
+            destructive = false,
+            onDismiss = { showMeteredDialog = false },
+            onConfirm = {
+                showMeteredDialog = false
+                scope.launch {
+                    when (val result = FaceModels.ensure(context, allowMetered = true)) {
+                        is FaceModels.Result.Ready -> vm.indexFacesNow()
+                        is FaceModels.Result.Failed -> message(result.message)
+                        else -> Unit
+                    }
+                }
+            }
+        )
+    }
+
     if (askAllFiles) {
         AlertDialog(
             onDismissRequest = {
@@ -570,6 +635,9 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                         onGlassOpacity = { vm.setGlassOpacity(it) },
                         onThemeMode = { vm.setThemeMode(it) },
                         onGridColumns = { vm.setGridColumns(it) },
+                        onFacesEnabled = { vm.setFacesEnabled(it) },
+                        onFacesOnlyCharging = { vm.setFacesIndexOnlyCharging(it) },
+                        onFacesWifiOnly = { vm.setFacesWifiOnlyDownload(it) },
                         onReset = { vm.resetSettings() },
                         onBack = { screen = Screen.Tabs }
                     )
@@ -600,6 +668,24 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                         onBack = { screen = Screen.Tabs },
                         onMessage = message
                     )
+
+                    Screen.Faces -> {
+                        val facesProgress by vm.faceIndexer.progress.collectAsStateWithLifecycle()
+                        val people = remember(items, meta, facesProgress.version) { vm.faceGroups() }
+                        FacesScreen(
+                            items = items,
+                            groups = people,
+                            progress = facesProgress.message,
+                            indexing = facesProgress.running,
+                            onOpenPerson = { group ->
+                                val album = meta.albums.firstOrNull { it.name == "Persona ${group.id}" }
+                                if (album != null) screen = Screen.ManagedAlbumDetail(album.id)
+                                else message("Persona con ${group.photoIds.size} fotos")
+                            },
+                            onIndexNow = { requestFaceModels { vm.indexFacesNow() } },
+                            onBack = { screen = Screen.Tabs }
+                        )
+                    }
 
                     Screen.Blurry -> BlurryScreen(
                         items = items,
@@ -694,7 +780,7 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
             GalleryActionSheet(
                 visible = showMenu,
                 title = "iOS Gallery",
-                actions = listOf(
+                actions = listOfNotNull(
                     SheetAction(
                         if (favoritesOnly) "Mostrar todas las fotos" else "Mostrar solo favoritos",
                         GalleryIcons.Heart
@@ -709,6 +795,9 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                     SheetAction("Fotos repetidas", GalleryIcons.Copy) {
                         screen = Screen.Duplicates
                     },
+                    if (settings.facesEnabled) {
+                        SheetAction("Personas", GalleryIcons.Album) { screen = Screen.Faces }
+                    } else null,
                     SheetAction("Carpeta privada", GalleryIcons.Shield) { openPrivate() },
                     SheetAction("Personalizar apariencia", GalleryIcons.Grid) {
                         screen = Screen.Customize

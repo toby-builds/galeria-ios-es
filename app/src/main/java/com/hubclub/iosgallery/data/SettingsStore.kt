@@ -19,7 +19,11 @@ data class AppSettings(
     /** Thumbnails per row: 2 … 5. */
     val gridColumns: Int = 3,
     /** Ya se preguntó una vez por "Todos los archivos" (borrar sin diálogo). */
-    val allFilesAsked: Boolean = false
+    val allFilesAsked: Boolean = false,
+    /** Interruptor de "Personas". Apagado: no indexa, no muestra, no baja nada. */
+    val facesEnabled: Boolean = false,
+    val facesIndexOnlyCharging: Boolean = true,
+    val facesWifiOnlyDownload: Boolean = true
 ) {
     val darkOverride: Boolean?
         get() = when (themeMode) {
@@ -42,7 +46,10 @@ class SettingsStore(context: Context) {
         glassOpacity = prefs.getFloat(KEY_GLASS, 1f).coerceIn(MIN_GLASS, 1f),
         themeMode = prefs.getString(KEY_THEME, "system") ?: "system",
         gridColumns = prefs.getInt(KEY_COLUMNS, 3).coerceIn(MIN_COLUMNS, MAX_COLUMNS),
-        allFilesAsked = prefs.getBoolean(KEY_ALL_FILES, false)
+        allFilesAsked = prefs.getBoolean(KEY_ALL_FILES, false),
+        facesEnabled = prefs.getBoolean(KEY_FACES, false),
+        facesIndexOnlyCharging = prefs.getBoolean(KEY_FACES_CHARGING, true),
+        facesWifiOnlyDownload = prefs.getBoolean(KEY_FACES_WIFI, true)
     )
 
     fun setDockScale(value: Float) = update { it.copy(dockScale = value.coerceIn(MIN_DOCK, MAX_DOCK)) }
@@ -55,6 +62,14 @@ class SettingsStore(context: Context) {
         update { it.copy(gridColumns = value.coerceIn(MIN_COLUMNS, MAX_COLUMNS)) }
 
     fun setAllFilesAsked() = update { it.copy(allFilesAsked = true) }
+
+    fun setFacesEnabled(value: Boolean) = update { it.copy(facesEnabled = value) }
+
+    fun setFacesIndexOnlyCharging(value: Boolean) =
+        update { it.copy(facesIndexOnlyCharging = value) }
+
+    fun setFacesWifiOnlyDownload(value: Boolean) =
+        update { it.copy(facesWifiOnlyDownload = value) }
 
     fun reset() {
         prefs.edit().clear().apply()
@@ -70,6 +85,9 @@ class SettingsStore(context: Context) {
             .putString(KEY_THEME, next.themeMode)
             .putInt(KEY_COLUMNS, next.gridColumns)
             .putBoolean(KEY_ALL_FILES, next.allFilesAsked)
+            .putBoolean(KEY_FACES, next.facesEnabled)
+            .putBoolean(KEY_FACES_CHARGING, next.facesIndexOnlyCharging)
+            .putBoolean(KEY_FACES_WIFI, next.facesWifiOnlyDownload)
             .apply()
     }
 
@@ -84,5 +102,8 @@ class SettingsStore(context: Context) {
         private const val KEY_GLASS = "glassOpacity"
         private const val KEY_THEME = "themeMode"
         private const val KEY_ALL_FILES = "allFilesAsked"
+        private const val KEY_FACES = "facesEnabled"
+        private const val KEY_FACES_CHARGING = "facesIndexOnlyCharging"
+        private const val KEY_FACES_WIFI = "facesWifiOnlyDownload"
     }
 }
