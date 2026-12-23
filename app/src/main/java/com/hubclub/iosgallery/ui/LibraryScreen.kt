@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -251,12 +252,12 @@ fun LibraryScreen(
                 }
                 SelectionAction(
                     icon = GalleryIcons.Plus,
-                    label = "Añadir a álbum",
+                    label = "Álbum",
                     enabled = selectedIds.isNotEmpty()
                 ) { showAlbumPicker = true }
                 SelectionAction(
                     icon = GalleryIcons.Shield,
-                    label = "Mover a privada",
+                    label = "A privada",
                     enabled = selectedIds.isNotEmpty()
                 ) {
                     onMoveToPrivate(selectedItems)
@@ -406,7 +407,7 @@ private fun SelectionTopBar(
 }
 
 @Composable
-private fun SelectionAction(
+private fun RowScope.SelectionAction(
     icon: ImageVector,
     label: String,
     enabled: Boolean,
@@ -421,7 +422,7 @@ private fun SelectionAction(
     }
     Column(
         modifier = Modifier
-            .width(78.dp)
+            .weight(1f)
             .clip(RoundedCornerShape(12.dp))
             .combinedClickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 4.dp),
@@ -434,6 +435,13 @@ private fun SelectionAction(
             modifier = Modifier.size(21.dp)
         )
         Spacer(Modifier.height(4.dp))
-        Text(text = label, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+        Text(
+            text = label,
+            color = tint,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }

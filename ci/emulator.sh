@@ -75,28 +75,29 @@ adb shell input keyevent 4
 sleep 1
 
 # --- 3) the private folder asks for the phone's lock -------------------------
-adb shell input tap $RX $YBAR
-sleep 2
-adb exec-out screencap -p > screenshots/05-menu.png
-adb shell input tap $CX $((H/2))
-sleep 3
-adb exec-out screencap -p > screenshots/06-puerta.png
-
-# set a PIN and try the gate for real
 adb shell locksettings set-pin 1234 || true
 sleep 1
 adb shell input keyevent 4
 sleep 1
-adb shell input tap $RX $YBAR
+MAS=$(python3 ci/tap_text.py "mas" || echo NOFOUND)
+echo "boton_mas=$MAS"
+if [ "$MAS" != "NOFOUND" ]; then adb shell input tap $MAS; fi
 sleep 2
-adb shell input tap $CX $((H/2))
+adb exec-out screencap -p > screenshots/05-menu.png
+PRIV=$(python3 ci/tap_text.py "privada" || echo NOFOUND)
+echo "item_privada=$PRIV"
+if [ "$PRIV" != "NOFOUND" ]; then adb shell input tap $PRIV; fi
 sleep 4
-adb exec-out screencap -p > screenshots/07-puerta-con-pin.png
-adb shell input text 1234
+adb exec-out screencap -p > screenshots/06-puerta.png
+# teclea el PIN del telefono en la pantalla de bloqueo
+for k in 8 9 10 11; do adb shell input keyevent $k; sleep 0.4; done
 sleep 1
-adb shell input keyevent 66
+adb shell input keyevent 66 || true
 sleep 4
-adb exec-out screencap -p > screenshots/08-carpeta-privada.png
+adb exec-out screencap -p > screenshots/07-carpeta-privada.png
+adb shell input keyevent 4
+sleep 2
+adb exec-out screencap -p > screenshots/08-vuelta-a-fotos.png
 
 # --- dark mode ---------------------------------------------------------------
 adb shell cmd uimode night yes
