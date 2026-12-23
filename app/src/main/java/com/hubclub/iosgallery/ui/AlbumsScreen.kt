@@ -276,14 +276,14 @@ fun AlbumsScreen(
                 }
             }
         }
-    }
 
     if (selecting) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(palette.background)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                // encima de la barra flotante, no debajo
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = bottomBarHeight + 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -314,6 +314,8 @@ fun AlbumsScreen(
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
         }
+    }
+
     }
 
     if (confirmBulk) {
