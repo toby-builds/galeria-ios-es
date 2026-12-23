@@ -346,29 +346,31 @@ fun AlbumsScreen(
                     })
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             )
-            if (pickedOther.isNotEmpty()) {
-                Text(
-                    text = if (pickedOther.size == 1) "Ocultar 1 álbum" else "Ocultar ${pickedOther.size} álbumes",
-                    color = palette.accent,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .combinedClickable {
+            Text(
+                text = when (pickedOther.size) {
+                    0 -> "Ocultar álbumes"
+                    1 -> "Ocultar 1 álbum"
+                    else -> "Ocultar ${pickedOther.size} álbumes"
+                },
+                color = if (pickedOther.isEmpty()) palette.tertiaryText else palette.accent,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .combinedClickable(enabled = pickedOther.isNotEmpty()) {
                             onHideAlbums(pickedOther)
                             onMessage(
                                 if (pickedOther.size == 1) "Álbum oculto. Las fotos siguen en tu biblioteca"
                                 else "${pickedOther.size} álbumes ocultos. Las fotos siguen en tu biblioteca"
                             )
-                            pickedOther = emptySet()
-                            selecting = false
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
+                    pickedOther = emptySet()
+                    selecting = false
+                }
+                .padding(horizontal = 10.dp, vertical = 8.dp)
+            )
             Text(
                 text = when (picked.size) {
-                    0 -> if (pickedOther.isEmpty()) "Elige los álbumes que sobran" else ""
+                    0 -> "Borrar álbumes"
                     1 -> "Borrar 1 álbum"
                     else -> "Borrar ${picked.size} álbumes"
                 },
