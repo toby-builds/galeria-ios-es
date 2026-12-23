@@ -66,6 +66,16 @@ adb exec-out screencap -p > screenshots/02c-visor-barra-vuelve.png
 adb shell input tap $CX $((H/2))
 sleep 5
 adb exec-out screencap -p > screenshots/02d-visor-sin-barra-otra-vez.png
+if cmp -s screenshots/02b-visor-sin-barra.png screenshots/02c-visor-barra-vuelve.png; then
+  echo "BARRA_VUELVE_AL_TOCAR=NO"
+else
+  echo "BARRA_VUELVE_AL_TOCAR=SI"
+fi
+if cmp -s screenshots/02a-visor-con-barra.png screenshots/02b-visor-sin-barra.png; then
+  echo "BARRA_SE_ESCONDE_SOLA=NO"
+else
+  echo "BARRA_SE_ESCONDE_SOLA=SI"
+fi
 adb shell input keyevent 4
 sleep 3
 adb exec-out screencap -p > screenshots/03-despues-del-visor.png
@@ -120,6 +130,8 @@ adb exec-out screencap -p > screenshots/08-vuelta-a-fotos.png
 # --- dark mode ---------------------------------------------------------------
 adb shell cmd uimode night yes
 sleep 5
+adb shell input keyevent 4
+sleep 2
 adb exec-out screencap -p > screenshots/09-oscuro.png
 adb shell input tap $((W/5)) $((H*3/10))
 sleep 1

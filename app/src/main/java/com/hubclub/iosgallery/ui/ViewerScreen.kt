@@ -9,6 +9,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.view.View
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -251,23 +252,21 @@ fun ViewerScreen(
         ) { page ->
             val item = request.items[page]
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(item.id) {
-                        detectTapGestures(onTap = { chromeVisible = !chromeVisible })
-                    },
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 if (item.isVideo) {
                     VideoPage(
                         item = item,
                         active = page == pagerState.currentPage,
-                        chromeVisible = chromeVisible
+                        chromeVisible = chromeVisible,
+                        onChromeVisibleChange = { chromeVisible = it }
                     )
                 } else {
                     ZoomableImage(
                         item = item,
-                        onZoomChanged = { zoomed = it }
+                        onZoomChanged = { zoomed = it },
+                        onTap = { chromeVisible = !chromeVisible }
                     )
                 }
             }
@@ -438,7 +437,8 @@ private fun ViewerAction(
 @Composable
 private fun ZoomableImage(
     item: MediaItem,
-    onZoomChanged: (Boolean) -> Unit
+    onZoomChanged: (Boolean) -> Unit,
+    onTap: () -> Unit
 ) {
     val context = LocalContext.current
     var scale by remember(item.id) { mutableStateOf(1f) }
@@ -460,6 +460,9 @@ private fun ZoomableImage(
         modifier = Modifier
             .fillMaxSize()
             .onSizeChanged { container = it }
+            .pointerInput(item.id) {
+                detectTapGestures(onTap = { onTap() })
+            }
             .pointerInput(item.id) {
                 detectTransformGestures { _, pan, zoom, _ ->
                     val newScale = (scale * zoom).coerceIn(1f, 6f)
@@ -508,7 +511,12 @@ private fun ZoomableImage(
 }
 
 @Composable
-private fun VideoPage(item: MediaItem, active: Boolean, chromeVisible: Boolean) {
+private fun VideoPage(
+    item: MediaItem,
+    active: Boolean,
+    chromeVisible: Boolean,
+    onChromeVisibleChange: (Boolean) -> Unit
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var player by remember(item.id) { mutableStateOf<ExoPlayer?>(null) }
@@ -554,6 +562,9 @@ private fun VideoPage(item: MediaItem, active: Boolean, chromeVisible: Boolean) 
             },
             update = { view ->
                 view.player = player
+                view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { visibility ->
+                    onChromeVisibleChange(visibility == View.VISIBLE)
+                })
                 if (playerView !== view) playerView = view
             },
             modifier = Modifier.fillMaxSize()

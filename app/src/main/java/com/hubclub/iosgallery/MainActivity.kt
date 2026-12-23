@@ -78,6 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hubclub.iosgallery.ui.AlbumDetailScreen
 import com.hubclub.iosgallery.ui.AlbumsScreen
+import com.hubclub.iosgallery.ui.BlurryScreen
 import com.hubclub.iosgallery.ui.CustomizeScreen
 import com.hubclub.iosgallery.ui.EmptyState
 import com.hubclub.iosgallery.ui.FavoritesScreen
@@ -153,6 +154,7 @@ private sealed interface Screen {
     data object Trash : Screen
     data object Private : Screen
     data object Customize : Screen
+    data object Blurry : Screen
     data class DeviceAlbumDetail(val bucketId: Long) : Screen
     data class ManagedAlbumDetail(val albumId: String) : Screen
 }
@@ -520,6 +522,12 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                         onBack = { screen = Screen.Tabs }
                     )
 
+                    Screen.Blurry -> BlurryScreen(
+                        items = items,
+                        onOpenViewer = { list, index -> viewer = ViewerRequest(list, index) },
+                        onBack = { screen = Screen.Tabs }
+                    )
+
                     Screen.Private -> PrivateScreen(
                         entries = meta.privateItems,
                         privateDir = File(context.filesDir, "privada"),
@@ -614,6 +622,9 @@ fun GalleryRoot(vm: GalleryViewModel = viewModel()) {
                         if (newestFirst) "Orden: más antiguos primero" else "Orden: más recientes primero",
                         GalleryIcons.Restore
                     ) { newestFirst = !newestFirst },
+                    SheetAction("Fotos borrosas", GalleryIcons.Search) {
+                        screen = Screen.Blurry
+                    },
                     SheetAction("Carpeta privada", GalleryIcons.Shield) { openPrivate() },
                     SheetAction("Personalizar apariencia", GalleryIcons.Grid) {
                         screen = Screen.Customize
