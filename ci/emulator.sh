@@ -6,6 +6,7 @@ mkdir -p screenshots
 
 # A few sample photos, so the grid is not empty. Generated with the standard
 # library: the runner has no ffmpeg.
+mkdir -p /tmp/photos
 python3 ci/make_images.py /tmp/photos
 for f in /tmp/photos/*.png; do
   adb push "$f" /sdcard/Pictures/"$(basename "$f")"
