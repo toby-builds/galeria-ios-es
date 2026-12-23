@@ -6,6 +6,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.PaddingValues
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -66,12 +68,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -87,9 +93,22 @@ import com.hubclub.iosgallery.util.formatDateTime
 import com.hubclub.iosgallery.util.formatDuration
 import com.hubclub.iosgallery.util.formatResolution
 import com.hubclub.iosgallery.util.formatSize
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 data class ViewerRequest(val items: List<MediaItem>, val index: Int)
+
+// Tiempo que el chrome del visor se queda a la vista antes de esconderse solo.
+private const val CHROME_AUTO_HIDE_MS = 2600
+
+private fun Context.findActivity(): Activity? {
+    var ctx = this
+    while (ctx is ContextWrapper) {
+        if (ctx is Activity) return ctx
+        ctx = ctx.baseContext
+    }
+    return null
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,6 +147,35 @@ fun ViewerScreen(
     val trash = rememberTrashFlow(vm, onMessage)
 
     BackHandler { onClose() }
+
+    // ---- el chrome se esconde solo a los 2,6 s y vuelve con un toque ---------
+    LaunchedEffect(chromeVisible, pagerState.currentPage) {
+        if (chromeVisible) {
+            delay(CHROME_AUTO_HIDE_MS)
+            chromeVisible = false
+        }
+    }
+
+    // Las barras del sistema acompanan al chrome: se van y vuelven con el.
+    val view = LocalView.current
+    val window = view.context.findActivity()?.window
+    DisposableEffect(Unit) {
+        onDispose {
+            window?.let { WindowCompat.getInsetsController(it, view) }
+                ?.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    LaunchedEffect(chromeVisible) {
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+            ?: return@LaunchedEffect
+        if (chromeVisible) {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
 
     // ---- copy / move into a folder the user picks ----------------------------
     val moveConsent = rememberLauncherForActivityResult(
@@ -211,7 +259,11 @@ fun ViewerScreen(
                 contentAlignment = Alignment.Center
             ) {
                 if (item.isVideo) {
-                    VideoPage(item = item, active = page == pagerState.currentPage)
+                    VideoPage(
+                        item = item,
+                        active = page == pagerState.currentPage,
+                        chromeVisible = chromeVisible
+                    )
                 } else {
                     ZoomableImage(
                         item = item,
@@ -456,10 +508,17 @@ private fun ZoomableImage(
 }
 
 @Composable
-private fun VideoPage(item: MediaItem, active: Boolean) {
+private fun VideoPage(item: MediaItem, active: Boolean, chromeVisible: Boolean) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var player by remember(item.id) { mutableStateOf<ExoPlayer?>(null) }
+    var playerView by remember(item.id) { mutableStateOf<PlayerView?>(null) }
+
+    // Los controles del video siguen al chrome del visor.
+    LaunchedEffect(chromeVisible, playerView) {
+        val view = playerView ?: return@LaunchedEffect
+        if (chromeVisible) view.showController() else view.hideController()
+    }
 
     DisposableEffect(item.id, active) {
         if (active) {
@@ -489,10 +548,14 @@ private fun VideoPage(item: MediaItem, active: Boolean) {
                 PlayerView(ctx).apply {
                     useController = true
                     controllerAutoShow = true
+                    controllerShowTimeoutMs = CHROME_AUTO_HIDE_MS
                     setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                 }
             },
-            update = { view -> view.player = player },
+            update = { view ->
+                view.player = player
+                if (playerView !== view) playerView = view
+            },
             modifier = Modifier.fillMaxSize()
         )
         if (player == null) {
